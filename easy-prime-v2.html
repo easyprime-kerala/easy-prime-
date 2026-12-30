@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#005F6B">
+<meta name="description" content="Easy Prime — an independent accounting, inventory and GST billing web app. Data stays in your browser.">
+<title>Easy Prime — Accounting, Inventory &amp; GST Billing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23005F6B'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='bold' fill='%23fff' text-anchor='middle'%3EEP%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --teal:#005F6B; --teal2:#007a87; --teal3:#e6f2f3;
+  --ink:#12262b; --muted:#5c7177; --line:#ccd8db; --line2:#e2eaec;
+  --bg:#eef3f4; --card:#fff;
+  --ok:#166534; --okbg:#e8f5ec; --bad:#b91c1c; --badbg:#fdecec; --warn:#92400e; --warnbg:#fdf1e2;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Malayalam",Arial,sans-serif;font-size:14px;line-height:1.45}
+h1,h2,h3,h4{margin:0 0 .4em;line-height:1.25}
+h1{font-size:22px} h2{font-size:17px} h3{font-size:15px}
+p{margin:0 0 .6em}
+a{color:var(--teal2)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.grow,.spacer{flex:1}
+.nowrap{white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:linear-gradient(180deg,#006c79,#005f6b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.brand{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+.brand .logo{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#fff;color:var(--teal);font-weight:800;font-size:12px;letter-spacing:.5px}
+.brand b{font-size:16px;display:block;line-height:1.1}
+.brand small{font-size:11px;opacity:.85;display:block}
+.topctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.topctl select{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 8px;font-size:13px;max-width:230px;font-family:inherit}
+.topctl select option{color:#12262b}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.topactions{display:flex;gap:6px}
+.topbar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.topbar button:hover{background:rgba(255,255,255,.24)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.8}
+
+/* ---------- layout ---------- */
+main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,42,48,.05)}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.card-head h2{margin:0}
+.sec-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit;line-height:1.2}
+.btn:hover{border-color:var(--teal2);color:var(--teal)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal2);color:#fff}
+.btn.sm{padding:3px 8px;font-size:12px;border-radius:6px}
+.btn.danger{color:var(--bad);border-color:#e5b4b4}
+.btn.danger:hover{background:var(--badbg)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--teal3)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* ---------- inputs ---------- */
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
+.input, .filters input, .filters select, .form-grid input, .form-grid select, .form-grid textarea, .toolbar input, .toolbar select, .table input, .table select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;width:100%}
+.table input, .table select{padding:4px 6px;border-radius:6px}
+.input:focus, .filters input:focus, .filters select:focus, .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus, .toolbar input:focus, .table input:focus, .table select:focus{outline:2px solid rgba(0,122,135,.3);border-color:var(--teal2)}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+label.field > input, label.field > select, label.field > textarea{font-weight:400;color:var(--ink)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.form-grid .full{grid-column:1/-1}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);padding-top:18px}
+.check input{width:16px;height:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.toolbar .search{max-width:320px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.filters input, .filters select{min-width:150px}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+.table th,.table td{padding:6px 8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+.table thead th{background:#f1f6f7;border-bottom:1px solid var(--line);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:#3c5459;white-space:nowrap}
+.table tbody tr:hover{background:#f7fbfb}
+.table tfoot th{background:#f1f6f7;border-top:1px solid var(--line);font-weight:700}
+.table .num, .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.table tr.total-row td,.table tr.total-row th{font-weight:700;background:#f1f6f7}
+.table tr.sub-row td{background:#fafcfc;font-weight:600}
+.table tr.indent td:first-child{padding-left:22px}
+.table td.actions{white-space:nowrap}
+.table td.actions .btn{margin-right:4px}
+.table tr.clickable{cursor:pointer}
+.table tr.clickable:hover{background:var(--teal3)}
+
+/* ---------- badges ---------- */
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--line);background:#f1f6f7;color:#3c5459;white-space:nowrap}
+.badge.ok{background:var(--okbg);border-color:#b7dfc4;color:var(--ok)}
+.badge.bad{background:var(--badbg);border-color:#efc0c0;color:var(--bad)}
+.badge.warn{background:var(--warnbg);border-color:#eed3ad;color:var(--warn)}
+.badge.teal{background:var(--teal3);border-color:#b9dcdf;color:var(--teal)}
+
+/* ---------- gateway ---------- */
+.gateway-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.gateway-head h2{margin-bottom:2px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.tile{flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fbfdfd}
+.tile .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tile .v{font-family:var(--mono);font-size:15px;font-weight:600}
+.gateway-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.menu-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.menu-card h3{margin:0;padding:9px 14px;background:var(--teal);color:#fff;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line2);padding:10px 14px;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.mi:hover{background:var(--teal3);color:var(--teal)}
+.mi .k{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.mi:last-child{border-bottom:0}
+.welcome{max-width:760px;margin:6vh auto}
+.welcome h1{font-size:26px;color:var(--teal)}
+
+/* ---------- reports ---------- */
+.bs-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bs-col h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.pl-total{font-weight:700}
+.verify{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+
+/* ---------- totals panel ---------- */
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.totals > div{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fbfdfd;font-size:13px}
+.totals b{font-family:var(--mono);font-size:14px}
+.totals .grand{background:var(--teal3);border-color:#b9dcdf}
+.totals .grand b{color:var(--teal);font-size:16px}
+
+/* ---------- modal / toast ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,30,34,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:9vh 12px}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:620px;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.modal-body{padding:10px 14px 14px}
+.goto-item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;color:var(--ink)}
+.goto-item:hover,.goto-item.active{background:var(--teal3)}
+.goto-item small{color:var(--muted);font-size:11.5px}
+#toastRoot{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#12262b;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.bad{background:var(--bad)}
+.toast.ok{background:var(--ok)}
+
+/* ---------- status bar ---------- */
+.statusbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 14px;background:#0b4b54;color:#cfe4e7;font-size:12px;overflow-x:auto;white-space:nowrap}
+.statusbar .keys{display:flex;gap:10px;flex-wrap:wrap}
+.statusbar kbd{opacity:.9}
+.statusbar .build{margin-left:auto;opacity:.7}
+
+/* ---------- invoice ---------- */
+.invoice{background:#fff}
+.invoice-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-bottom:2px solid var(--teal);padding-bottom:10px;margin-bottom:10px}
+.invoice-title{font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.inv-box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:240px}
+.inv-box .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.invoice-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:14px;font-size:13px}
+.signbox{border-top:1px solid var(--line);padding-top:6px;min-width:180px;text-align:center;color:var(--muted);font-size:12px}
+
+/* ---------- alter hub ---------- */
+.hub-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line2)}
+.hub-row .tag{font-size:11px;min-width:78px}
+.hub-row .name{flex:1;min-width:140px;font-weight:500}
+.hub-row .meta{color:var(--muted);font-size:12px}
+
+/* ---------- responsive ---------- */
+@media (max-width:820px){
+  main{padding:10px}
+  .gateway-grid{grid-template-columns:1fr}
+  .bs-grid{grid-template-columns:1fr}
+  .topbar{padding:8px 10px;gap:8px}
+  .brand small{display:none}
+  .topctl{margin-left:0;width:100%;order:3}
+  .topctl select{max-width:none;flex:1 1 150px}
+  .topactions{margin-left:auto}
+  .statusbar{font-size:11px}
+  .card{padding:12px}
+  .filters label{flex:1 1 140px}
+  .filters input, .filters select{min-width:0;width:100%}
+}
+
+/* ---------- print ---------- */
+@media print{
+  .topbar,.statusbar,.no-print,.toast,#toastRoot,.modal-backdrop{display:none !important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  .card{border:0;box-shadow:none;padding:0;margin:0 0 10px}
+  .table-wrap{overflow:visible;border:0}
+  .table thead th{position:static}
+  .table th,.table td{padding:4px 6px}
+  a{color:#000;text-decoration:none}
+  .invoice{page-break-inside:avoid}
+}
+@page{margin:12mm}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="brand" data-go="gateway" title="Go to Gateway">
+    <span class="logo">EP</span>
+    <span><b>Easy Prime</b><small>Accounting · Inventory · GST</small></span>
+  </div>
+  <div class="topctl">
+    <label class="sr-only" for="companySelect">Active company</label>
+    <select id="companySelect" title="Active Company"></select>
+    <span class="pill" id="fyPill">FY</span>
+    <span class="pill" id="datePill"></span>
+  </div>
+  <div class="topactions">
+    <button type="button" data-act="goto" title="Go To (Alt+G)">Go To <kbd>Alt+G</kbd></button>
+    <button type="button" data-act="shortcuts" title="Keyboard shortcuts">Shortcuts</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="statusbar" id="statusbar">
+  <span class="keys">
+    <span><kbd>F4</kbd> Contra</span>
+    <span><kbd>F5</kbd> Payment</span>
+    <span><kbd>F6</kbd> Receipt</span>
+    <span><kbd>F7</kbd> Journal</span>
+    <span><kbd>F8</kbd> Sales</span>
+    <span><kbd>F9</kbd> Purchase</span>
+    <span><kbd>Alt+F5</kbd> Debit Note</span>
+    <span><kbd>Alt+F6</kbd> Credit Note</span>
+    <span><kbd>Alt+G</kbd> Go To</span>
+    <span><kbd>Esc</kbd> Back</span>
+  </span>
+  <span class="build" id="buildStamp"></span>
+</footer>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Easy Prime — independent accounting, inventory & GST billing app
+   Single file. All data is stored in this browser via localStorage.
+   ===================================================================== */
+
+const APP_VERSION = '1.0.0';
+const BUILD_STAMP = '30 Dec 2026, 12:00';
+const STORE_KEY = 'easyprime.v1';
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+
+const STD_GROUPS = [
+  {name:'Capital Account', nature:'Liability'},
+  {name:'Loans (Liability)', nature:'Liability'},
+  {name:'Current Liabilities', nature:'Liability'},
+  {name:'Sundry Creditors', nature:'Liability'},
+  {name:'Duties & Taxes', nature:'Liability'},
+  {name:'Current Assets', nature:'Asset'},
+  {name:'Bank Accounts', nature:'Asset'},
+  {name:'Cash-in-hand', nature:'Asset'},
+  {name:'Sundry Debtors', nature:'Asset'},
+  {name:'Fixed Assets', nature:'Asset'},
+  {name:'Stock-in-hand', nature:'Asset', isStock:true},
+  {name:'Sales Accounts', nature:'Income'},
+  {name:'Purchase Accounts', nature:'Expense'},
+  {name:'Direct Incomes', nature:'Income'},
+  {name:'Indirect Incomes', nature:'Income'},
+  {name:'Direct Expenses', nature:'Expense'},
+  {name:'Indirect Expenses', nature:'Expense'}
+];
+
+const VTYPES = ['Contra','Payment','Receipt','Journal','Sales','Purchase','Credit Note','Debit Note'];
+const ITEM_TYPES = ['Sales','Purchase','Credit Note','Debit Note'];
+const VT_META = {
+  Contra:{key:'F4', desc:'Cash ↔ Bank transfers'},
+  Payment:{key:'F5', desc:'Payments to parties or expenses'},
+  Receipt:{key:'F6', desc:'Receipts from parties or income'},
+  Journal:{key:'F7', desc:'Adjustments, depreciation, non-cash entries'},
+  Sales:{key:'F8', desc:'Sales invoice (accounting or item)'},
+  Purchase:{key:'F9', desc:'Purchase invoice (accounting or item)'},
+  'Credit Note':{key:'Alt+F6', desc:'Sales return / credit adjustment'},
+  'Debit Note':{key:'Alt+F5', desc:'Purchase return / debit adjustment'}
+};
+
+/* ---------------------------------------------------------------------
+   Small utilities
+   --------------------------------------------------------------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function uid(p){ return (p || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function num(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
+function r2(n){ return Math.round((num(n) + Number.EPSILON) * 100) / 100; }
+const NF = new Intl.NumberFormat('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+function fmt(n){ return NF.format(num(n)); }
+function fmtQ(n){ return Number(num(n)).toLocaleString('en-IN', {maximumFractionDigits:3}); }
+function isoDate(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function todayISO(){ return isoDate(new Date()); }
+function fmtDate(iso){ if(!iso) return ''; const p = String(iso).split('-'); if(p.length !== 3) return iso; return p[2] + '-' + (MONTHS[Number(p[1])-1] || p[1]) + '-' + p[0]; }
+function fyEnd(iso){ const p = String(iso).split('-').map(Number); const e = new Date(p[0]+1, p[1]-1, p[2]-1); return isoDate(e); }
+function defaultFYStart(){ const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear()-1; return y + '-04-01'; }
+function fyLabel(fyFrom){ const p = String(fyFrom || '').split('-').map(Number); const s = (p[1] || 4) >= 4 ? p[0] : p[0]-1; return s + '-' + String((s+1) % 100).padStart(2,'0'); }
+function inWords(n){
+  n = Math.round(Math.abs(num(n)));
+  if(n === 0) return 'Zero';
+  const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function two(x){ return x < 20 ? ones[x] : tens[Math.floor(x/10)] + (x % 10 ? ' ' + ones[x % 10] : ''); }
+  function three(x){ return (x > 99 ? ones[Math.floor(x/100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : ''); }
+  let out = '';
+  const crore = Math.floor(n / 10000000); n %= 10000000;
+  const lakh = Math.floor(n / 100000); n %= 100000;
+  const thousand = Math.floor(n / 1000); n %= 1000;
+  if(crore) out += three(crore) + ' Crore ';
+  if(lakh) out += two(lakh) + ' Lakh ';
+  if(thousand) out += two(thousand) + ' Thousand ';
+  if(n) out += three(n);
+  return out.trim();
+}
+
+function toast(msg, kind){
+  const root = document.getElementById('toastRoot');
+  if(!root) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 2600);
+}
+function emptyRow(cols, msg){ return '<tr><td colspan="' + cols + '" class="muted" style="text-align:center;padding:18px">' + esc(msg) + '</td></tr>'; }
+
+/* ---------------------------------------------------------------------
+   Storage
+   --------------------------------------------------------------------- */
+let DB = loadDB();
+let route = {name:'gateway', params:{}};
+let navStack = [];
+let vform = null;
+
+function loadDB(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return {v:1, companies:[], activeId:null};
+    const d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.companies)) return {v:1, companies:[], activeId:null};
+    return d;
+  } catch(err){
+    console.error('Easy Prime: could not read saved data', err);
+    return {v:1, companies:[], activeId:null};
+  }
+}
+function saveDB(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch(err){ toast('Could not save data: ' + err.message, 'bad'); }
+}
+function activeCompany(){ return DB.companies.find(c => c.id === DB.activeId) || null; }
+function groupById(c, id){ return c.groups.find(g => g.id === id) || null; }
+function groupName(c, id){ const g = groupById(c, id); return g ? g.name : ''; }
+function ledgerById(c, id){ return c.ledgers.find(l => l.id === id) || null; }
+function ledgerByName(c, name){ return c.ledgers.find(l => l.name.toLowerCase() === String(name).toLowerCase()) || null; }
+function unitName(c, id){ const u = c.units.find(x => x.id === id); return u ? u.name : ''; }
+function isStockGroup(c, gid){ const g = groupById(c, gid); return !!(g && g.isStock); }
+
+/* ---------------------------------------------------------------------
+   Company creation & masters
+   --------------------------------------------------------------------- */
+function newCompany(f){
+  const base = {
+    id: uid('co'), name:'', mailingName:'', address:'', state:'', pin:'', mobile:'', email:'',
+    fyFrom: defaultFYStart(), booksFrom: defaultFYStart(), currency:'₹', gst:true, inventory:true, createdAt: Date.now()
+  };
+  const c = Object.assign(base, f || {});
+  c.groups = STD_GROUPS.map(g => ({id: uid('grp'), name: g.name, nature: g.nature, isStock: !!g.isStock, std: true}));
+  const G = n => (c.groups.find(g => g.name === n) || c.groups[0]).id;
+  const mk = (name, group) => ({id: uid('led'), name: name, groupId: G(group), opening: 0, address:'', state:'', gstin:'', bank:null});
+  c.ledgers = [
+    mk('Cash', 'Cash-in-hand'),
+    mk('Bank A/c', 'Bank Accounts'),
+    mk('Capital A/c', 'Capital Account'),
+    mk('Sales A/c', 'Sales Accounts'),
+    mk('Purchase A/c', 'Purchase Accounts'),
+    mk('CGST', 'Duties & Taxes'),
+    mk('SGST', 'Duties & Taxes'),
+    mk('IGST', 'Duties & Taxes'),
+    mk('Opening Stock', 'Stock-in-hand')
+  ];
+  c.units = ['Nos','Kg','Ltr','Pcs','Box'].map(u => ({id: uid('unit'), name: u, symbol: u}));
+  c.stockGroups = [{id: uid('sg'), name:'General'}];
+  c.godowns = [{id: uid('gd'), name:'Main Location'}];
+  c.items = [];
+  c.vouchers = [];
+  return c;
+}
+
+function ensureLedger(c, name, groupName){
+  let l = ledgerByName(c, name);
+  if(l) return l;
+  const g = c.groups.find(x => x.name === groupName) || c.groups.find(x => x.name === 'Duties & Taxes') || c.groups[0];
+  l = {id: uid('led'), name: name, groupId: g.id, opening: 0, address:'', state:'', gstin:'', bank:null};
+  c.ledgers.push(l);
+  return l;
+}
+
+function syncOpeningStockLedger(c){
+  const l = c.ledgers.find(x => x.name === 'Opening Stock' && isStockGroup(c, x.groupId));
+  if(!l) return;
+  l.opening = r2(c.items.reduce((s, it) => s + num(it.openingQty) * num(it.rate), 0));
+}
+
+/* ---------------------------------------------------------------------
+   Accounting engine
+   --------------------------------------------------------------------- */
+function ledgerMovements(c){
+  const m = new Map();
+  for(const l of c.ledgers) m.set(l.id, {dr:0, cr:0});
+  for(const v of c.vouchers){
+    for(const ln of (v.lines || [])){
+      let x = m.get(ln.ledgerId);
+      if(!x){ x = {dr:0, cr:0}; m.set(ln.ledgerId, x); }
+      x.dr += num(ln.dr); x.cr += num(ln.cr);
+    }
+  }
+  return m;
+}
+function ledgerClosingOf(l, m){ const x = m.get(l.id) || {dr:0, cr:0}; return r2(num(l.opening) + x.dr - x.cr); }
+
+function groupBalances(c){
+  const mv = ledgerMovements(c);
+  const gb = new Map();
+  for(const l of c.ledgers){
+    const m = mv.get(l.id) || {dr:0, cr:0};
+    const open = r2(num(l.opening));
+    const close = r2(open + m.dr - m.cr);
+    let g = gb.get(l.groupId);
+    if(!g){ g = {open:0, dr:0, cr:0, close:0, ledgers:[]}; gb.set(l.groupId, g); }
+    g.open += open; g.dr += m.dr; g.cr += m.cr; g.close += close;
+    g.ledgers.push({ledger: l, open: open, dr: r2(m.dr), cr: r2(m.cr), close: close});
+  }
+  for(const g of gb.values()){
+    g.open = r2(g.open); g.dr = r2(g.dr); g.cr = r2(g.cr); g.close = r2(g.close);
+    g.ledgers.sort((a, b) => a.ledger.name.localeCompare(b.ledger.name));
+  }
+  return gb;
+}
+
+function stockSummary(c){
+  const rows = new Map();
+  for(const it of c.items){
+    rows.set(it.id, {item: it, openQty: num(it.openingQty), openRate: num(it.rate), inQty:0, outQty:0, inVal:0});
+  }
+  for(const v of c.vouchers){
+    if(!v.items || !v.items.length) continue;
+    const sign = (v.type === 'Purchase' || v.type === 'Credit Note') ? 1 : ((v.type === 'Sales' || v.type === 'Debit Note') ? -1 : 0);
+    if(!sign) continue;
+    for(const li of v.items){
+      const r = rows.get(li.itemId);
+      if(!r) continue;
+      if(sign > 0){ r.inQty += num(li.qty); r.inVal += num(li.qty) * num(li.rate); }
+      else r.outQty += num(li.qty);
+    }
+  }
+  const out = [];
+  for(const r of rows.values()){
+    const closingQty = r2(r.openQty + r.inQty - r.outQty);
+    const totalQty = r.openQty + r.inQty;
+    const avgRate = totalQty > 0 ? (r.openQty * r.openRate + r.inVal) / totalQty : r.openRate;
+    out.push({item: r.item, openQty: r.openQty, inQty: r2(r.inQty), outQty: r2(r.outQty), closingQty: closingQty, avgRate: avgRate, value: r2(closingQty * avgRate)});
+  }
+  out.sort((a, b) => a.item.name.localeCompare(b.item.name));
+  return out;
+}
+function closingStockValue(c){ return r2(stockSummary(c).reduce((s, r) => s + r.value, 0)); }
+function openingStockValue(c){ return r2(c.items.reduce((s, it) => s + num(it.openingQty) * num(it.rate), 0)); }
+
+function computePL(c){
+  const gb = groupBalances(c);
+  const grp = name => {
+    const g = c.groups.find(x => x.name === name);
+    const b = g ? (gb.get(g.id) || {close:0, ledgers:[]}) : {close:0, ledgers:[]};
+    return {group: g, close: r2(b.close), ledgers: (b.ledgers || []).filter(x => Math.abs(x.close) > 0.004)};
+  };
+  const sales = grp('Sales Accounts'), purchases = grp('Purchase Accounts');
+  const directExp = grp('Direct Expenses'), directInc = grp('Direct Incomes');
+  const indirectExp = grp('Indirect Expenses'), indirectInc = grp('Indirect Incomes');
+  const osLedger = c.ledgers.find(l => l.name === 'Opening Stock' && isStockGroup(c, l.groupId));
+  const openingStock = osLedger ? ledgerClosingOf(osLedger, ledgerMovements(c)) : 0;
+  const closingStock = closingStockValue(c);
+  const s = -sales.close, p = purchases.close, de = directExp.close, di = -directInc.close, ie = indirectExp.close, ii = -indirectInc.close;
+  const grossProfit = r2(s + di + closingStock - openingStock - p - de);
+  const netProfit = r2(grossProfit + ii - ie);
+  return {
+    openingStock: r2(openingStock), closingStock: closingStock,
+    sales: r2(s), purchases: r2(p), directExp: r2(de), directInc: r2(di),
+    indirectExp: r2(ie), indirectInc: r2(ii), grossProfit: grossProfit, netProfit: netProfit,
+    detail: {sales: sales, purchases: purchases, directExp: directExp, directInc: directInc, indirectExp: indirectExp, indirectInc: indirectInc}
+  };
+}
+
+function computeBS(c){
+  const pl = computePL(c);
+  const gb = groupBalances(c);
+  const liab = [], assets = [];
+  for(const g of c.groups){
+    if(g.isStock) continue;
+    if(g.nature !== 'Liability' && g.nature !== 'Asset') continue;
+    const b = gb.get(g.id);
+    if(!b) continue;
+    const led = b.ledgers.filter(x => Math.abs(x.close) > 0.004);
+    if(!led.length) continue;
+    const amt = r2(g.nature === 'Liability' ? -b.close : b.close);
+    const entry = {group: g, amount: amt, ledgers: led};
+    if(g.nature === 'Liability') liab.push(entry); else assets.push(entry);
+  }
+  if(pl.closingStock) assets.push({virtual: true, name: 'Stock-in-hand (Closing Stock)', amount: pl.closingStock, ledgers: []});
+  const totalLiab = r2(liab.reduce((s, x) => s + x.amount, 0) + pl.netProfit);
+  const totalAssets = r2(assets.reduce((s, x) => s + x.amount, 0));
+  return {liab: liab, assets: assets, totalLiab: totalLiab, totalAssets: totalAssets, diff: r2(totalLiab - totalAssets), pl: pl};
+}
+
+function isIntraState(c, party){
+  if(!party || !party.state || !c.state) return true;
+  return String(party.state).trim().toLowerCase() === String(c.state).trim().toLowerCase();
+}
+function computeItemTotals(c, items, party){
+  const intra = isIntraState(c, party);
+  let taxable = 0, cgst = 0, sgst = 0, igst = 0;
+  for(const it of (items || [])){
+    if(!it.itemId) continue;
+    const amt = r2(num(it.qty) * num(it.rate));
+    taxable += amt;
+    const tax = c.gst ? (amt * num(it.gstRate) / 100) : 0;
+    if(intra){ cgst += tax / 2; sgst += tax / 2; } else { igst += tax; }
+  }
+  taxable = r2(taxable); cgst = r2(cgst); sgst = r2(sgst); igst = r2(igst);
+  return {taxable: taxable, cgst: cgst, sgst: sgst, igst: igst, total: r2(taxable + cgst + sgst + igst), intra: intra};
+}
+function buildItemLines(c, type, partyId, t){
+  const lines = [];
+  const salesL = ensureLedger(c, 'Sales A/c', 'Sales Accounts');
+  const purchL = ensureLedger(c, 'Purchase A/c', 'Purchase Accounts');
+  const cgstL = ensureLedger(c, 'CGST', 'Duties & Taxes');
+  const sgstL = ensureLedger(c, 'SGST', 'Duties & Taxes');
+  const igstL = ensureLedger(c, 'IGST', 'Duties & Taxes');
+  const push = (ledgerId, dr, cr) => lines.push({ledgerId: ledgerId, dr: r2(dr), cr: r2(cr)});
+  if(type === 'Sales'){
+    push(partyId, t.total, 0);
+    push(salesL.id, 0, t.taxable);
+    if(t.cgst) push(cgstL.id, 0, t.cgst);
+    if(t.sgst) push(sgstL.id, 0, t.sgst);
+    if(t.igst) push(igstL.id, 0, t.igst);
+  } else if(type === 'Purchase'){
+    push(purchL.id, t.taxable, 0);
+    if(t.cgst) push(cgstL.id, t.cgst, 0);
+    if(t.sgst) push(sgstL.id, t.sgst, 0);
+    if(t.igst) push(igstL.id, t.igst, 0);
+    push(partyId, 0, t.total);
+  } else if(type === 'Credit Note'){
+    push(partyId, 0, t.total);
+    push(salesL.id, t.taxable, 0);
+    if(t.cgst) push(cgstL.id, t.cgst, 0);
+    if(t.sgst) push(sgstL.id, t.sgst, 0);
+    if(t.igst) push(igstL.id, t.igst, 0);
+  } else {
+    push(partyId, t.total, 0);
+    push(purchL.id, 0, t.taxable);
+    if(t.cgst) push(cgstL.id, 0, t.cgst);
+    if(t.sgst) push(sgstL.id, 0, t.sgst);
+    if(t.igst) push(igstL.id, 0, t.igst);
+  }
+  return lines;
+}
+function nextVoucherNo(c, type){
+  let max = 0;
+  for(const v of c.vouchers){
+    if(v.type !== type) continue;
+    const n = parseInt(String(v.no).replace(/\D/g, ''), 10);
+    if(isFinite(n) && n > max) max = n;
+  }
+  return String(max + 1);
+}
+function voucherParticulars(c, v){
+  if(v.partyId){ const l = ledgerById(c, v.partyId); if(l) return l.name; }
+  const names = (v.lines || []).map(l => (ledgerById(c, l.ledgerId) || {}).name).filter(Boolean);
+  const uniq = Array.from(new Set(names));
+  return uniq.slice(0, 2).join(' / ') + (uniq.length > 2 ? ' …' : '');
+}
+
+function ledgerStatement(c, lid, from, to){
+  const l = ledgerById(c, lid);
+  if(!l) return null;
+  let opening = num(l.opening);
+  const rows = [];
+  const vs = c.vouchers.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+  for(const v of vs){
+    for(const ln of (v.lines || [])){
+      if(ln.ledgerId !== lid) continue;
+      if(v.date < from){ opening += num(ln.dr) - num(ln.cr); continue; }
+      if(v.date > to) continue;
+      rows.push({date: v.date, v: v, dr: num(ln.dr), cr: num(ln.cr)});
+    }
+  }
+  let bal = opening;
+  for(const r of rows){ bal += r.dr - r.cr; r.bal = r2(bal); }
+  return {ledger: l, opening: r2(opening), rows: rows, closing: r2(bal)};
+}
+function drCrText(v){ return fmt(Math.abs(v)) + (v >= 0 ? ' Dr' : ' Cr'); }
+
+/* ---------------------------------------------------------------------
+   Rendering framework
+   --------------------------------------------------------------------- */
+const VIEWS = {};
+const ACTIONS = {};
+
+function go(name, params, replace){
+  if(!replace) navStack.push({name: route.name, params: route.params});
+  if(navStack.length > 80) navStack.shift();
+  route = {name: name, params: params || {}};
+  render();
+}
+function back(){
+  const prev = navStack.pop();
+  if(prev){ route = prev; render(); }
+  else { route = {name:'gateway', params:{}}; render(); }
+}
+function render(){
+  const c = activeCompany();
+  renderTopbar(c);
+  const view = VIEWS[route.name] || VIEWS.gateway;
+  const app = document.getElementById('app');
+  app.innerHTML = view(c, route.params || {});
+  document.title = 'Easy Prime — ' + (c ? c.name : 'Welcome');
+  if(route.name === 'voucher-form') updateVoucherTotals();
+  window.scrollTo(0, 0);
+}
+function renderTopbar(c){
+  const sel = document.getElementById('companySelect');
+  if(sel){
+    sel.innerHTML = DB.companies.length
+      ? DB.companies.map(x => '<option value="' + x.id + '"' + (x.id === DB.activeId ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('')
+      : '<option value="">— No Company —</option>';
+  }
+  const fy = document.getElementById('fyPill');
+  if(fy) fy.textContent = c ? ('FY ' + fyLabel(c.fyFrom)) : 'No Company';
+  const dt = document.getElementById('datePill');
+  if(dt) dt.textContent = fmtDate(todayISO());
+  const bs = document.getElementById('buildStamp');
+  if(bs) bs.textContent = 'Easy Prime v' + APP_VERSION + ' · build ' + BUILD_STAMP;
+}
+
+function noCompany(){
+  return '<div class="card"><h2>No company selected</h2><p class="muted">Create a company or load the demo company to start.</p>' +
+    '<div class="btnrow"><button class="btn primary" data-act="company-new">Create Company</button>' +
+    '<button class="btn" data-act="demo">Load Demo Company</button></div></div>';
+}
+
+/* ---------------------------------------------------------------------
+   GATEWAY
+   --------------------------------------------------------------------- */
+function gatewaySummary(c){
+  const m = ledgerMovements(c);
+  const bal = name => { const l = ledgerByName(c, name); return l ? ledgerClosingOf(l, m) : 0; };
+  const gb = groupBalances(c);
+  const grpSum = name => { const g = c.groups.find(x => x.name === name); const b = g ? gb.get(g.id) : null; return b ? b.close : 0; };
+  return {
+    cash: bal('Cash'), bank: grpSum('Bank Accounts'), debtors: grpSum('Sundry Debtors'), creditors: -grpSum('Sundry Creditors'),
+    stock: closingStockValue(c), profit: computePL(c).netProfit
+  };
+}
+function menuCard(title, items){
+  return '<div class="menu-card"><h3>' + esc(title) + '</h3>' + items.map(it =>
+    '<button type="button" class="mi" data-go="' + it.go + '"' + (it.type ? ' data-type="' + esc(it.type) + '"' : '') + (it.report ? ' data-report="' + esc(it.report) + '"' : '') + '>' +
+    '<span>' + esc(it.label) + '</span>' + (it.key ? '<span class="k">' + esc(it.key) + '</span>' : '') + '</button>').join('') + '</div>';
+}
+VIEWS.gateway = function(c){
+  if(!c){
+    return '<div class="card welcome">' +
+      '<h1>Welcome to Easy Prime</h1>' +
+      '<p>An independent, TallyPrime-inspired accounting, inventory and GST billing app. Everything is saved in this browser (localStorage) — no server, no sign-up.</p>' +
+      '<p class="muted">Create a company to begin, or load the demo company to explore every report with ready-made data.</p>' +
+      '<div class="btnrow">' +
+      '<button class="btn primary" data-act="company-new">Create Company</button>' +
+      '<button class="btn" data-act="demo">Load Demo Company</button>' +
+      '<button class="btn" data-act="backup">Backup &amp; Restore</button>' +
+      '</div>' +
+      '<p class="muted small" style="margin-top:14px">Tip: press <kbd>Alt</kbd>+<kbd>G</kbd> to jump anywhere, <kbd>F8</kbd> for a Sales voucher, <kbd>Esc</kbd> to go back.</p>' +
+      '</div>';
+  }
+  const s = gatewaySummary(c);
+  return '<div class="card gateway-head">' +
+    '<div><h2>Gateway</h2><p class="muted">' + esc(c.name) + ' · FY ' + fmtDate(c.fyFrom) + ' to ' + fmtDate(fyEnd(c.fyFrom)) + '</p></div>' +
+    '<div class="tiles">' +
+      '<div class="tile"><div class="k">Cash</div><div class="v">₹ ' + fmt(s.cash) + '</div></div>' +
+      '<div class="tile"><div class="k">Bank</div><div class="v">₹ ' + fmt(s.bank) + '</div></div>' +
+      '<div class="tile"><div class="k">Debtors</div><div class="v">₹ ' + fmt(s.debtors) + '</div></div>' +
+      '<div class="tile"><div class="k">Creditors</div><div class="v">₹ ' + fmt(s.creditors) + '</div></div>' +
+      '<div class="tile"><div class="k">Closing Stock</div><div class="v">₹ ' + fmt(s.stock) + '</div></div>' +
+      '<div class="tile"><div class="k">Net Profit</div><div class="v">₹ ' + fmt(s.profit) + '</div></div>' +
+    '</div>' +
+  '</div>' +
+  '<div class="gateway-grid">' +
+    menuCard('Masters', [
+      {label:'Accounting Groups', go:'groups'}, {label:'Ledgers', go:'ledgers'},
+      {label:'Stock Groups', go:'stockgroups'}, {label:'Units of Measure', go:'units'},
+      {label:'Godowns / Locations', go:'godowns'}, {label:'Stock Items', go:'items'},
+      {label:'Companies — Select / Alter', go:'companies'}
+    ]) +
+    menuCard('Transactions', VTYPES.map(t => ({label: t + ' Voucher', go:'voucher', type: t, key: VT_META[t].key}))) +
+    menuCard('Utilities', [
+      {label:'Alter Hub (search & alter anything)', go:'alterhub'},
+      {label:'Backup & Restore', go:'backup'},
+      {label:'Keyboard Shortcuts', go:'shortcuts'}
+    ]) +
+    menuCard('Reports', [
+      {label:'Balance Sheet', go:'report', report:'bs'},
+      {label:'Profit & Loss A/c', go:'report', report:'pl'},
+      {label:'Trial Balance', go:'report', report:'trial'},
+      {label:'Day Book', go:'report', report:'daybook'},
+      {label:'Cash / Bank Book', go:'report', report:'cashbank'},
+      {label:'Ledger Account Statement', go:'report', report:'ledger-stmt'},
+      {label:'Sales Register', go:'report', report:'salesreg', type:'Sales'},
+      {label:'Purchase Register', go:'report', report:'salesreg', type:'Purchase'},
+      {label:'Stock Summary', go:'report', report:'stock'},
+      {label:'GST Summary', go:'report', report:'gst'}
+    ]) +
+  '</div>';
+};
+
+/* ---------------------------------------------------------------------
+   COMPANIES
+   --------------------------------------------------------------------- */
+VIEWS.companies = function(){
+  const rows = DB.companies.map(c => '<tr>' +
+    '<td><b>' + esc(c.name) + '</b>' + (c.id === DB.activeId ? ' <span class="badge ok">Active</span>' : '') + '</td>' +
+    '<td>' + esc(c.state || '—') + '</td>' +
+    '<td>' + esc(fyLabel(c.fyFrom)) + '</td>' +
+    '<td class="num">' + c.vouchers.length + '</td>' +
+    '<td class="actions">' +
+      (c.id !== DB.activeId ? '<button class="btn sm" data-act="company-select" data-id="' + c.id + '">Select</button>' : '') +
+      '<button class="btn sm" data-act="company-edit" data-id="' + c.id + '">Alter</button>' +
+      '<button class="btn sm danger" data-act="company-delete" data-id="' + c.id + '">Delete</button>' +
+    '</td></tr>').join('');
+  return '<div class="card">' +
+    '<div class="card-head"><h2>Companies</h2><div class="spacer"></div>' +
+      '<button class="btn primary" data-act="company-new">Create Company</button>' +
+      '<button class="btn" data-act="demo">Load Demo Company</button>' +
+      '<button class="btn ghost" data-act="back">Back</button>' +
+    '</div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Company</th><th>State</th><th>Financial Year</th><th class="num">Vouchers</th><th>Actions</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(5, 'No companies yet. Create one or load the demo company.')) + '</tbody></table></div>' +
+    '<p class="muted small" style="margin-top:8px">Each company keeps its own ledgers, stock items and vouchers. Data is saved in this browser.</p>' +
+  '</div>';
+};
+VIEWS['company-form'] = function(c, p){
+  const id = p.id || null;
+  const co = id ? DB.companies.find(x => x.id === id) : null;
+  const v = co || {name:'', mailingName:'', address:'', state:'', pin:'', mobile:'', email:'', fyFrom: defaultFYStart(), booksFrom: defaultFYStart(), currency:'₹', gst:true, inventory:true};
+  const stateOpts = '<option value="">— Select State —</option>' + STATES.map(s => '<option' + (s === v.state ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  return '<div class="card">' +
+    '<div class="card-head"><h2>' + (co ? 'Alter Company' : 'Create Company') + '</h2><div class="spacer"></div>' +
+      '<button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid">' +
+      '<label class="field">Company Name *<input id="coName" value="' + esc(v.name) + '"></label>' +
+      '<label class="field">Mailing Name<input id="coMailing" value="' + esc(v.mailingName) + '"></label>' +
+      '<label class="field full">Address<textarea id="coAddress" rows="2">' + esc(v.address) + '</textarea></label>' +
+      '<label class="field">State<select id="coState">' + stateOpts + '</select></label>' +
+      '<label class="field">PIN Code<input id="coPin" value="' + esc(v.pin) + '"></label>' +
+      '<label class="field">Mobile<input id="coMobile" value="' + esc(v.mobile) + '"></label>' +
+      '<label class="field">Email<input id="coEmail" type="email" value="' + esc(v.email) + '"></label>' +
+      '<label class="field">Financial Year Begins From<input id="coFY" type="date" value="' + esc(v.fyFrom) + '"></label>' +
+      '<label class="field">Books Beginning From<input id="coBooks" type="date" value="' + esc(v.booksFrom) + '"></label>' +
+      '<label class="field">Currency<input id="coCurrency" value="' + esc(v.currency || '₹') + '"></label>' +
+      '<label class="check"><input type="checkbox" id="coGST"' + (v.gst ? ' checked' : '') + '> Enable GST</label>' +
+      '<label class="check"><input type="checkbox" id="coInv"' + (v.inventory ? ' checked' : '') + '> Enable Inventory</label>' +
+    '</div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="company-save">Save Company</button>' +
+    '<button class="btn ghost" data-act="back">Cancel</button></div>' +
+  '</div>';
+};
+ACTIONS['company-new'] = function(){ go('company-form', {id: null}); };
+ACTIONS['company-edit'] = function(ds){ go('company-form', {id: ds.id}); };
+ACTIONS['company-select'] = function(ds){
+  DB.activeId = ds.id; saveDB(); navStack = [];
+  go('gateway', {}, true); toast('Company selected', 'ok');
+};
+ACTIONS['company-delete'] = function(ds){
+  const c = DB.companies.find(x => x.id === ds.id); if(!c) return;
+  if(!confirm('Delete company "' + c.name + '" and all its data? This cannot be undone.')) return;
+  DB.companies = DB.companies.filter(x => x.id !== ds.id);
+  if(DB.activeId === ds.id) DB.activeId = DB.companies.length ? DB.companies[0].id : null;
+  saveDB(); navStack = []; go('gateway', {}, true); toast('Company deleted', 'ok');
+};
+ACTIONS['company-save'] = function(){
+  const name = $('#coName').value.trim();
+  if(!name) return toast('Company name is required', 'bad');
+  const fields = {
+    name: name, mailingName: $('#coMailing').value.trim(), address: $('#coAddress').value.trim(),
+    state: $('#coState').value, pin: $('#coPin').value.trim(), mobile: $('#coMobile').value.trim(),
+    email: $('#coEmail').value.trim(), fyFrom: $('#coFY').value || defaultFYStart(),
+    booksFrom: $('#coBooks').value || $('#coFY').value || defaultFYStart(),
+    currency: $('#coCurrency').value.trim() || '₹', gst: $('#coGST').checked, inventory: $('#coInv').checked
+  };
+  const id = route.params.id;
+  if(id){
+    const c = DB.companies.find(x => x.id === id); if(!c) return toast('Company not found', 'bad');
+    Object.assign(c, fields); saveDB(); go('gateway', {}, true); toast('Company altered', 'ok');
+  } else {
+    const c = newCompany(fields);
+    DB.companies.push(c); DB.activeId = c.id; saveDB(); navStack = [];
+    go('gateway', {}, true); toast('Company created', 'ok');
+  }
+};
+
+/* ---------------------------------------------------------------------
+   MASTERS — lists
+   --------------------------------------------------------------------- */
+function listHead(title, extraButtons){
+  return '<div class="card-head"><h2>' + esc(title) + '</h2><div class="spacer"></div>' + (extraButtons || '') +
+    '<button class="btn ghost" data-act="back">Back</button></div>';
+}
+function searchToolbar(placeholder, buttons){
+  return '<div class="toolbar"><input class="input search" id="listSearch" placeholder="' + esc(placeholder) + '" autocomplete="off">' +
+    '<span class="spacer"></span>' + (buttons || '') + '</div>';
+}
+
+VIEWS.groups = function(c){
+  if(!c) return noCompany();
+  const gb = groupBalances(c);
+  const rows = c.groups.map(g => {
+    const b = gb.get(g.id);
+    const cnt = b ? b.ledgers.length : 0;
+    return '<tr>' +
+      '<td><b>' + esc(g.name) + '</b>' + (g.std ? ' <span class="badge">Standard</span>' : ' <span class="badge teal">Custom</span>') + '</td>' +
+      '<td>' + esc(g.nature) + '</td>' +
+      '<td class="num">' + cnt + '</td>' +
+      '<td class="actions"><button class="btn sm" data-act="group-edit" data-id="' + g.id + '">Alter</button>' +
+      (g.std ? '' : '<button class="btn sm danger" data-act="group-delete" data-id="' + g.id + '">Delete</button>') + '</td></tr>';
+  }).join('');
+  return '<div class="card">' + listHead('Accounting Groups', '<button class="btn primary" data-act="group-new">Create Group</button>') +
+    searchToolbar('Search groups…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Group Name</th><th>Nature</th><th class="num">Ledgers</th><th>Actions</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' +
+    '<p class="muted small" style="margin-top:8px">Nature decides where a group appears: Asset / Liability in the Balance Sheet, Income / Expense in Profit &amp; Loss.</p>' +
+  '</div>';
+};
+VIEWS['group-form'] = function(c, p){
+  if(!c) return noCompany();
+  const g = p.id ? c.groups.find(x => x.id === p.id) : null;
+  const nature = g ? g.nature : 'Asset';
+  const natOpts = ['Asset','Liability','Income','Expense'].map(n => '<option' + (n === nature ? ' selected' : '') + '>' + n + '</option>').join('');
+  return '<div class="card">' +
+    '<div class="card-head"><h2>' + (g ? 'Alter Group' : 'Create Accounting Group') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid">' +
+      '<label class="field">Group Name *<input id="grName" value="' + esc(g ? g.name : '') + '"></label>' +
+      '<label class="field">Nature<select id="grNature"' + (g && g.std ? ' disabled' : '') + '>' + natOpts + '</select></label>' +
+    '</div>' +
+    (g && g.std ? '<p class="muted small">Standard group — its nature is fixed. You may rename it or add sub-groups.</p>' : '') +
+    '<div class="btnrow"><button class="btn primary" data-act="group-save">Save Group</button>' +
+    '<button class="btn ghost" data-act="back">Cancel</button></div>' +
+  '</div>';
+};
+ACTIONS['group-new'] = function(){ go('group-form', {id: null}); };
+ACTIONS['group-edit'] = function(ds){ go('group-form', {id: ds.id}); };
+ACTIONS['group-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#grName').value.trim();
+  if(!name) return toast('Group name is required', 'bad');
+  const id = route.params.id;
+  if(c.groups.some(g => g.name.toLowerCase() === name.toLowerCase() && g.id !== id)) return toast('A group with this name already exists', 'bad');
+  const nature = $('#grNature').disabled ? (c.groups.find(g => g.id === id) || {}).nature : $('#grNature').value;
+  if(id){ const g = c.groups.find(x => x.id === id); g.name = name; g.nature = nature; }
+  else c.groups.push({id: uid('grp'), name: name, nature: nature});
+  saveDB(); go('groups', {}, true); toast('Group saved', 'ok');
+};
+ACTIONS['group-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const g = c.groups.find(x => x.id === ds.id); if(!g) return;
+  if(g.std) return toast('Standard groups cannot be deleted', 'bad');
+  if(c.ledgers.some(l => l.groupId === g.id)) return toast('Group has ledgers — move or delete them first', 'bad');
+  if(!confirm('Delete group "' + g.name + '"?')) return;
+  c.groups = c.groups.filter(x => x.id !== g.id); saveDB(); render(); toast('Group deleted', 'ok');
+};
+
+VIEWS.ledgers = function(c){
+  if(!c) return noCompany();
+  const m = ledgerMovements(c);
+  const rows = c.ledgers.slice().sort((a, b) => groupName(c, a.groupId).localeCompare(groupName(c, b.groupId)) || a.name.localeCompare(b.name)).map(l => {
+    const close = ledgerClosingOf(l, m);
+    return '<tr>' +
+      '<td><b>' + esc(l.name) + '</b></td>' +
+      '<td>' + esc(groupName(c, l.groupId)) + '</td>' +
+      '<td>' + esc(l.state || '') + '</td>' +
+      '<td class="num">' + (Math.abs(close) > 0.004 ? drCrText(close) : '0.00') + '</td>' +
+      '<td class="actions"><button class="btn sm" data-go="ledger-stmt" data-lid="' + l.id + '">Statement</button>' +
+      '<button class="btn sm" data-act="ledger-edit" data-id="' + l.id + '">Alter</button>' +
+      '<button class="btn sm danger" data-act="ledger-delete" data-id="' + l.id + '">Delete</button></td></tr>';
+  }).join('');
+  return '<div class="card">' + listHead('Ledgers', '<button class="btn primary" data-act="ledger-new">Create Ledger</button>') +
+    searchToolbar('Search ledgers by name, group or state…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Ledger Name</th><th>Under Group</th><th>State</th><th class="num">Closing Balance</th><th>Actions</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(5, 'No ledgers yet')) + '</tbody></table></div>' +
+  '</div>';
+};
+VIEWS['ledger-form'] = function(c, p){
+  if(!c) return noCompany();
+  const l = p.id ? c.ledgers.find(x => x.id === p.id) : null;
+  const v = l || {name:'', groupId:'', opening:0, address:'', state:'', gstin:'', bank:null};
+  const isOpeningStock = l && l.name === 'Opening Stock' && isStockGroup(c, l.groupId);
+  const grpOpts = c.groups.map(g => '<option value="' + g.id + '"' + (g.id === v.groupId ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('');
+  const stateOpts = '<option value="">— Select State —</option>' + STATES.map(s => '<option' + (s === v.state ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  const side = num(v.opening) < 0 ? 'Cr' : 'Dr';
+  const bank = v.bank || {};
+  return '<div class="card">' +
+    '<div class="card-head"><h2>' + (l ? 'Alter Ledger' : 'Create Ledger') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid">' +
+      '<label class="field">Ledger Name *<input id="ldName" value="' + esc(v.name) + '"></label>' +
+      '<label class="field">Under Group<select id="ldGroup">' + grpOpts + '</select></label>' +
+      '<label class="field">Opening Balance' + (isOpeningStock ? ' <span class="badge warn">auto from stock items</span>' : '') + '<input id="ldOpening" type="number" step="0.01" value="' + Math.abs(num(v.opening)) + '"></label>' +
+      '<label class="field">Opening Balance Type<select id="ldSide"><option value="Dr"' + (side === 'Dr' ? ' selected' : '') + '>Dr (Debit)</option><option value="Cr"' + (side === 'Cr' ? ' selected' : '') + '>Cr (Credit)</option></select></label>' +
+      '<label class="field full">Address<textarea id="ldAddress" rows="2">' + esc(v.address || '') + '</textarea></label>' +
+      '<label class="field">State<select id="ldState">' + stateOpts + '</select></label>' +
+      '<label class="field">GSTIN<input id="ldGstin" value="' + esc(v.gstin || '') + '" placeholder="e.g. 27AABCR5678K1Z2"></label>' +
+      '<label class="field">Bank Name (optional)<input id="ldBankName" value="' + esc(bank.bankName || '') + '"></label>' +
+      '<label class="field">Bank A/c No. (optional)<input id="ldAccNo" value="' + esc(bank.accNo || '') + '"></label>' +
+      '<label class="field">IFSC (optional)<input id="ldIfsc" value="' + esc(bank.ifsc || '') + '"></label>' +
+    '</div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="ledger-save">Save Ledger</button>' +
+    '<button class="btn ghost" data-act="back">Cancel</button></div>' +
+  '</div>';
+};
+ACTIONS['ledger-new'] = function(){ go('ledger-form', {id: null}); };
+ACTIONS['ledger-edit'] = function(ds){ go('ledger-form', {id: ds.id}); };
+ACTIONS['ledger-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const id = route.params.id;
+  const name = $('#ldName').value.trim();
+  if(!name) return toast('Ledger name is required', 'bad');
+  if(c.ledgers.some(l => l.name.toLowerCase() === name.toLowerCase() && l.id !== id)) return toast('A ledger with this name already exists', 'bad');
+  const groupId = $('#ldGroup').value;
+  if(!groupId) return toast('Select a group', 'bad');
+  const amt = r2(num($('#ldOpening').value));
+  const opening = $('#ldSide').value === 'Cr' ? -amt : amt;
+  const bankName = $('#ldBankName').value.trim(), accNo = $('#ldAccNo').value.trim(), ifsc = $('#ldIfsc').value.trim();
+  const bank = (bankName || accNo || ifsc) ? {bankName: bankName, accNo: accNo, ifsc: ifsc} : null;
+  const fields = {name: name, groupId: groupId, opening: opening, address: $('#ldAddress').value.trim(), state: $('#ldState').value, gstin: $('#ldGstin').value.trim().toUpperCase(), bank: bank};
+  if(id){ const l = c.ledgers.find(x => x.id === id); if(!l) return toast('Ledger not found', 'bad'); Object.assign(l, fields); }
+  else c.ledgers.push(Object.assign({id: uid('led')}, fields));
+  saveDB(); go('ledgers', {}, true); toast('Ledger saved', 'ok');
+};
+ACTIONS['ledger-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const l = c.ledgers.find(x => x.id === ds.id); if(!l) return;
+  const used = c.vouchers.some(v => (v.lines || []).some(ln => ln.ledgerId === l.id) || v.partyId === l.id);
+  if(used) return toast('Ledger is used in vouchers — delete those vouchers first', 'bad');
+  if(!confirm('Delete ledger "' + l.name + '"?')) return;
+  c.ledgers = c.ledgers.filter(x => x.id !== l.id); saveDB(); render(); toast('Ledger deleted', 'ok');
+};
+
+VIEWS.stockgroups = function(c){
+  if(!c) return noCompany();
+  const rows = c.stockGroups.map(g => '<tr><td><b>' + esc(g.name) + '</b></td><td class="num">' + c.items.filter(i => i.stockGroupId === g.id).length + '</td>' +
+    '<td class="actions"><button class="btn sm" data-act="stockgroup-edit" data-id="' + g.id + '">Alter</button>' +
+    '<button class="btn sm danger" data-act="stockgroup-delete" data-id="' + g.id + '">Delete</button></td></tr>').join('');
+  return '<div class="card">' + listHead('Stock Groups', '<button class="btn primary" data-act="stockgroup-new">Create Stock Group</button>') +
+    searchToolbar('Search stock groups…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Stock Group</th><th class="num">Items</th><th>Actions</th></tr></thead><tbody>' +
+    (rows || emptyRow(3, 'No stock groups yet')) + '</tbody></table></div></div>';
+};
+VIEWS['stockgroup-form'] = function(c, p){
+  if(!c) return noCompany();
+  const g = p.id ? c.stockGroups.find(x => x.id === p.id) : null;
+  return '<div class="card"><div class="card-head"><h2>' + (g ? 'Alter Stock Group' : 'Create Stock Group') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid"><label class="field">Stock Group Name *<input id="sgName" value="' + esc(g ? g.name : '') + '"></label></div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="stockgroup-save">Save Stock Group</button><button class="btn ghost" data-act="back">Cancel</button></div></div>';
+};
+ACTIONS['stockgroup-new'] = function(){ go('stockgroup-form', {id: null}); };
+ACTIONS['stockgroup-edit'] = function(ds){ go('stockgroup-form', {id: ds.id}); };
+ACTIONS['stockgroup-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#sgName').value.trim(); if(!name) return toast('Stock group name is required', 'bad');
+  const id = route.params.id;
+  if(c.stockGroups.some(g => g.name.toLowerCase() === name.toLowerCase() && g.id !== id)) return toast('A stock group with this name already exists', 'bad');
+  if(id){ c.stockGroups.find(x => x.id === id).name = name; }
+  else c.stockGroups.push({id: uid('sg'), name: name});
+  saveDB(); go('stockgroups', {}, true); toast('Stock group saved', 'ok');
+};
+ACTIONS['stockgroup-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const g = c.stockGroups.find(x => x.id === ds.id); if(!g) return;
+  if(c.items.some(i => i.stockGroupId === g.id)) return toast('Stock group has items — move or delete them first', 'bad');
+  if(!confirm('Delete stock group "' + g.name + '"?')) return;
+  c.stockGroups = c.stockGroups.filter(x => x.id !== g.id); saveDB(); render(); toast('Stock group deleted', 'ok');
+};
+
+VIEWS.units = function(c){
+  if(!c) return noCompany();
+  const rows = c.units.map(u => '<tr><td><b>' + esc(u.name) + '</b></td><td>' + esc(u.symbol || '') + '</td><td class="num">' + c.items.filter(i => i.unitId === u.id).length + '</td>' +
+    '<td class="actions"><button class="btn sm" data-act="unit-edit" data-id="' + u.id + '">Alter</button>' +
+    '<button class="btn sm danger" data-act="unit-delete" data-id="' + u.id + '">Delete</button></td></tr>').join('');
+  return '<div class="card">' + listHead('Units of Measure', '<button class="btn primary" data-act="unit-new">Create Unit</button>') +
+    searchToolbar('Search units…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Unit</th><th>Symbol</th><th class="num">Items</th><th>Actions</th></tr></thead><tbody>' +
+    (rows || emptyRow(4, 'No units yet')) + '</tbody></table></div></div>';
+};
+VIEWS['unit-form'] = function(c, p){
+  if(!c) return noCompany();
+  const u = p.id ? c.units.find(x => x.id === p.id) : null;
+  return '<div class="card"><div class="card-head"><h2>' + (u ? 'Alter Unit' : 'Create Unit') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid"><label class="field">Unit Name *<input id="unName" value="' + esc(u ? u.name : '') + '" placeholder="e.g. Nos, Kg, Box"></label>' +
+    '<label class="field">Symbol<input id="unSymbol" value="' + esc(u ? (u.symbol || '') : '') + '"></label></div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="unit-save">Save Unit</button><button class="btn ghost" data-act="back">Cancel</button></div></div>';
+};
+ACTIONS['unit-new'] = function(){ go('unit-form', {id: null}); };
+ACTIONS['unit-edit'] = function(ds){ go('unit-form', {id: ds.id}); };
+ACTIONS['unit-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#unName').value.trim(); if(!name) return toast('Unit name is required', 'bad');
+  const id = route.params.id;
+  if(c.units.some(u => u.name.toLowerCase() === name.toLowerCase() && u.id !== id)) return toast('A unit with this name already exists', 'bad');
+  if(id){ const u = c.units.find(x => x.id === id); u.name = name; u.symbol = $('#unSymbol').value.trim(); }
+  else c.units.push({id: uid('unit'), name: name, symbol: $('#unSymbol').value.trim() || name});
+  saveDB(); go('units', {}, true); toast('Unit saved', 'ok');
+};
+ACTIONS['unit-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const u = c.units.find(x => x.id === ds.id); if(!u) return;
+  if(c.items.some(i => i.unitId === u.id)) return toast('Unit is used by stock items', 'bad');
+  if(!confirm('Delete unit "' + u.name + '"?')) return;
+  c.units = c.units.filter(x => x.id !== u.id); saveDB(); render(); toast('Unit deleted', 'ok');
+};
+
+VIEWS.godowns = function(c){
+  if(!c) return noCompany();
+  const rows = c.godowns.map(g => '<tr><td><b>' + esc(g.name) + '</b></td>' +
+    '<td class="actions"><button class="btn sm" data-act="godown-edit" data-id="' + g.id + '">Alter</button>' +
+    '<button class="btn sm danger" data-act="godown-delete" data-id="' + g.id + '">Delete</button></td></tr>').join('');
+  return '<div class="card">' + listHead('Godowns / Locations', '<button class="btn primary" data-act="godown-new">Create Godown</button>') +
+    searchToolbar('Search godowns…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Godown / Location</th><th>Actions</th></tr></thead><tbody>' +
+    (rows || emptyRow(2, 'No godowns yet')) + '</tbody></table></div></div>';
+};
+VIEWS['godown-form'] = function(c, p){
+  if(!c) return noCompany();
+  const g = p.id ? c.godowns.find(x => x.id === p.id) : null;
+  return '<div class="card"><div class="card-head"><h2>' + (g ? 'Alter Godown' : 'Create Godown') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid"><label class="field">Godown / Location Name *<input id="gdName" value="' + esc(g ? g.name : '') + '"></label></div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="godown-save">Save Godown</button><button class="btn ghost" data-act="back">Cancel</button></div></div>';
+};
+ACTIONS['godown-new'] = function(){ go('godown-form', {id: null}); };
+ACTIONS['godown-edit'] = function(ds){ go('godown-form', {id: ds.id}); };
+ACTIONS['godown-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#gdName').value.trim(); if(!name) return toast('Godown name is required', 'bad');
+  const id = route.params.id;
+  if(c.godowns.some(g => g.name.toLowerCase() === name.toLowerCase() && g.id !== id)) return toast('A godown with this name already exists', 'bad');
+  if(id) c.godowns.find(x => x.id === id).name = name; else c.godowns.push({id: uid('gd'), name: name});
+  saveDB(); go('godowns', {}, true); toast('Godown saved', 'ok');
+};
+ACTIONS['godown-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const g = c.godowns.find(x => x.id === ds.id); if(!g) return;
+  if(!confirm('Delete godown "' + g.name + '"?')) return;
+  c.godowns = c.godowns.filter(x => x.id !== g.id); saveDB(); render(); toast('Godown deleted', 'ok');
+};
+
+VIEWS.items = function(c){
+  if(!c) return noCompany();
+  const sum = stockSummary(c);
+  const rows = c.items.map(it => {
+    const s = sum.find(x => x.item.id === it.id) || {closingQty: num(it.openingQty), value: r2(num(it.openingQty) * num(it.rate))};
+    return '<tr><td><b>' + esc(it.name) + '</b></td>' +
+      '<td>' + esc((c.stockGroups.find(g => g.id === it.stockGroupId) || {}).name || '') + '</td>' +
+      '<td>' + esc(unitName(c, it.unitId)) + '</td>' +
+      '<td>' + esc(it.hsn || '') + '</td>' +
+      '<td class="num">' + num(it.gstRate) + '%</td>' +
+      '<td class="num">' + fmtQ(s.closingQty) + '</td>' +
+      '<td class="num">' + fmt(s.value) + '</td>' +
+      '<td class="actions"><button class="btn sm" data-act="item-edit" data-id="' + it.id + '">Alter</button>' +
+      '<button class="btn sm danger" data-act="item-delete" data-id="' + it.id + '">Delete</button></td></tr>';
+  }).join('');
+  return '<div class="card">' + listHead('Stock Items', '<button class="btn primary" data-act="item-new">Create Stock Item</button>') +
+    searchToolbar('Search items by name, HSN or group…') +
+    '<div class="table-wrap"><table class="table" id="listTable"><thead><tr><th>Item</th><th>Stock Group</th><th>Unit</th><th>HSN/SAC</th><th class="num">GST %</th><th class="num">Closing Qty</th><th class="num">Value (₹)</th><th>Actions</th></tr></thead><tbody>' +
+    (rows || emptyRow(8, 'No stock items yet — create one to start billing.')) + '</tbody></table></div></div>';
+};
+VIEWS['item-form'] = function(c, p){
+  if(!c) return noCompany();
+  const it = p.id ? c.items.find(x => x.id === p.id) : null;
+  const v = it || {name:'', stockGroupId:'', unitId:'', hsn:'', gstRate:18, openingQty:0, rate:0};
+  const sgOpts = c.stockGroups.map(g => '<option value="' + g.id + '"' + (g.id === v.stockGroupId ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('');
+  const unOpts = c.units.map(u => '<option value="' + u.id + '"' + (u.id === v.unitId ? ' selected' : '') + '>' + esc(u.name) + '</option>').join('');
+  return '<div class="card">' +
+    '<div class="card-head"><h2>' + (it ? 'Alter Stock Item' : 'Create Stock Item') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid">' +
+      '<label class="field">Item Name *<input id="itName" value="' + esc(v.name) + '"></label>' +
+      '<label class="field">Stock Group<select id="itGroup">' + sgOpts + '</select></label>' +
+      '<label class="field">Unit<select id="itUnit">' + unOpts + '</select></label>' +
+      '<label class="field">HSN / SAC<input id="itHsn" value="' + esc(v.hsn || '') + '"></label>' +
+      '<label class="field">GST Rate %<input id="itGst" type="number" step="0.01" min="0" value="' + num(v.gstRate) + '"></label>' +
+      '<label class="field">Opening Quantity<input id="itQty" type="number" step="0.001" min="0" value="' + num(v.openingQty) + '"></label>' +
+      '<label class="field">Opening Rate (₹)<input id="itRate" type="number" step="0.01" min="0" value="' + num(v.rate) + '"></label>' +
+      '<label class="field">Opening Value (auto)<input id="itValue" readonly value="' + fmt(r2(num(v.openingQty) * num(v.rate))) + '"></label>' +
+    '</div>' +
+    '<div class="btnrow"><button class="btn primary" data-act="item-save">Save Item</button><button class="btn ghost" data-act="back">Cancel</button></div>' +
+  '</div>';
+};
+ACTIONS['item-new'] = function(){ go('item-form', {id: null}); };
+ACTIONS['item-edit'] = function(ds){ go('item-form', {id: ds.id}); };
+ACTIONS['item-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#itName').value.trim(); if(!name) return toast('Item name is required', 'bad');
+  const id = route.params.id;
+  if(c.items.some(i => i.name.toLowerCase() === name.toLowerCase() && i.id !== id)) return toast('An item with this name already exists', 'bad');
+  const fields = {
+    name: name, stockGroupId: $('#itGroup').value, unitId: $('#itUnit').value, hsn: $('#itHsn').value.trim(),
+    gstRate: num($('#itGst').value), openingQty: num($('#itQty').value), rate: num($('#itRate').value)
+  };
+  if(id) Object.assign(c.items.find(x => x.id === id), fields);
+  else c.items.push(Object.assign({id: uid('itm')}, fields));
+  syncOpeningStockLedger(c);
+  saveDB(); go('items', {}, true); toast('Stock item saved', 'ok');
+};
+ACTIONS['item-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const it = c.items.find(x => x.id === ds.id); if(!it) return;
+  if(c.vouchers.some(v => (v.items || []).some(x => x.itemId === it.id))) return toast('Item is used in vouchers — cannot delete', 'bad');
+  if(!confirm('Delete stock item "' + it.name + '"?')) return;
+  c.items = c.items.filter(x => x.id !== it.id); syncOpeningStockLedger(c); saveDB(); render(); toast('Stock item deleted', 'ok');
+};
+
+/* ---------------------------------------------------------------------
+   VOUCHERS
+   --------------------------------------------------------------------- */
+function isItemType(t){ return ITEM_TYPES.indexOf(t) !== -1; }
+
+function openVoucher(type, id){
+  const c = activeCompany();
+  if(!c){ toast('Create or select a company first', 'bad'); return; }
+  if(id){
+    const v = c.vouchers.find(x => x.id === id);
+    if(!v){ toast('Voucher not found', 'bad'); return; }
+    vform = JSON.parse(JSON.stringify(v));
+  } else {
+    vform = {
+      type: type, id: null, no: nextVoucherNo(c, type), date: todayISO(), partyId: '', narration: '',
+      mode: isItemType(type) ? 'item' : 'accounting', items: [], lines: []
+    };
+    if(isItemType(type)) vform.items = [{itemId:'', qty:1, rate:0, gstRate:0}];
+    else vform.lines = [{ledgerId:'', dr:0, cr:0, side:'Dr'}, {ledgerId:'', dr:0, cr:0, side:'Cr'}];
+  }
+  go('voucher-form', {});
+}
+
+function ledgerOptions(c, list, selected){
+  const groups = [];
+  const byG = new Map();
+  for(const l of list){
+    const gname = groupName(c, l.groupId) || 'Other';
+    if(!byG.has(gname)){ byG.set(gname, []); groups.push(gname); }
+    byG.get(gname).push(l);
+  }
+  return '<option value="">— Select ledger —</option>' + groups.map(g =>
+    '<optgroup label="' + esc(g) + '">' + byG.get(g).map(l => '<option value="' + l.id + '"' + (l.id === selected ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</optgroup>').join('');
+}
+function itemRowHTML(c, it, i){
+  const item = c.items.find(x => x.id === it.itemId);
+  const opts = '<option value="">— Select item —</option>' + c.items.map(x => '<option value="' + x.id + '"' + (x.id === it.itemId ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+  return '<tr>' +
+    '<td>' + (i + 1) + '</td>' +
+    '<td style="min-width:180px"><select data-f="itemId">' + opts + '</select></td>' +
+    '<td class="rowHsn">' + esc(item ? (item.hsn || '') : '') + '</td>' +
+    '<td><input data-f="qty" type="number" step="0.001" min="0" value="' + num(it.qty) + '" class="num" style="width:82px"></td>' +
+    '<td class="rowUnit">' + esc(item ? unitName(c, item.unitId) : '') + '</td>' +
+    '<td><input data-f="rate" type="number" step="0.01" min="0" value="' + num(it.rate) + '" class="num" style="width:92px"></td>' +
+    '<td><input data-f="gstRate" type="number" step="0.01" min="0" value="' + num(it.gstRate) + '" class="num" style="width:70px"></td>' +
+    '<td class="num rowAmt">' + fmt(r2(num(it.qty) * num(it.rate))) + '</td>' +
+    '<td><button type="button" class="btn sm danger" data-act="vrow-del" data-kind="item" data-idx="' + i + '" title="Remove row">×</button></td>' +
+  '</tr>';
+}
+function lineRowHTML(c, ln, i){
+  const isCr = num(ln.cr) > 0 && !(num(ln.dr) > 0);
+  const side = ln.side || (isCr ? 'Cr' : 'Dr');
+  const amt = side === 'Cr' ? (num(ln.cr) || num(ln.dr) || '') : (num(ln.dr) || num(ln.cr) || '');
+  return '<tr>' +
+    '<td style="min-width:170px"><select data-f="ledgerId">' + ledgerOptions(c, c.ledgers, ln.ledgerId) + '</select></td>' +
+    '<td style="width:76px"><select data-f="side"><option value="Dr"' + (side === 'Dr' ? ' selected' : '') + '>Dr</option><option value="Cr"' + (side === 'Cr' ? ' selected' : '') + '>Cr</option></select></td>' +
+    '<td><input data-f="amt" type="number" step="0.01" min="0" value="' + amt + '" class="num" style="width:115px"></td>' +
+    '<td><button type="button" class="btn sm danger" data-act="vrow-del" data-kind="line" data-idx="' + i + '" title="Remove row">×</button></td>' +
+  '</tr>';
+}
+function derivedLinesHTML(c, type, partyId, t){
+  const lines = buildItemLines(c, type, partyId, t);
+  return '<h3 class="sec-title">Ledger effect (auto)</h3><div class="table-wrap"><table class="table"><thead><tr><th>Ledger</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>' +
+    lines.map(l => '<tr><td>' + esc((ledgerById(c, l.ledgerId) || {}).name || '—') + '</td><td class="num">' + (l.dr ? fmt(l.dr) : '') + '</td><td class="num">' + (l.cr ? fmt(l.cr) : '') + '</td></tr>').join('') +
+    '</tbody></table></div>';
+}
+
+VIEWS['voucher-form'] = function(c){
+  if(!c) return noCompany();
+  const v = vform;
+  if(!v) return noCompany();
+  const itemMode = isItemType(v.type) && v.mode === 'item';
+  const meta = VT_META[v.type] || {};
+  let partyList = c.ledgers;
+  if(v.type === 'Sales' || v.type === 'Credit Note'){
+    const d = c.ledgers.filter(l => groupName(c, l.groupId) === 'Sundry Debtors');
+    if(d.length) partyList = d;
+  } else if(v.type === 'Purchase' || v.type === 'Debit Note'){
+    const d = c.ledgers.filter(l => groupName(c, l.groupId) === 'Sundry Creditors');
+    if(d.length) partyList = d;
+  }
+  const partySelect = '<label class="field">Party (' + ((v.type === 'Sales' || v.type === 'Credit Note') ? 'Customer' : 'Supplier') + ')<select id="vParty">' + ledgerOptions(c, partyList, v.partyId) + '</select></label>';
+
+  const itemTable = '<h3 class="sec-title">Stock Items</h3>' +
+    (c.items.length ? '<div class="table-wrap"><table class="table" id="itemsTable"><thead><tr><th>#</th><th>Item</th><th>HSN/SAC</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">GST %</th><th class="num">Amount</th><th></th></tr></thead>' +
+      '<tbody id="itemsBody">' + v.items.map((it, i) => itemRowHTML(c, it, i)).join('') + '</tbody></table></div>' +
+      '<button type="button" class="btn sm" data-act="vrow-add" data-kind="item">+ Add Item</button>'
+      : '<p class="muted">No stock items yet. <button type="button" class="btn sm" data-act="item-new">Create a stock item</button> to use item invoices.</p>');
+
+  const linesTable = '<h3 class="sec-title">Ledger Entries</h3>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Ledger</th><th>Type</th><th class="num">Amount (₹)</th><th></th></tr></thead>' +
+    '<tbody id="linesBody">' + v.lines.map((ln, i) => lineRowHTML(c, ln, i)).join('') + '</tbody></table></div>' +
+    '<button type="button" class="btn sm" data-act="vrow-add" data-kind="line">+ Add Line</button>';
+
+  return '<div class="card">' +
+    '<div class="card-head"><h2>' + esc(v.type) + ' Voucher ' + (v.id ? '— Alter' : '— New') + '</h2>' +
+      '<span class="badge">' + esc(meta.key || '') + '</span>' +
+      '<span class="muted small">' + esc(meta.desc || '') + '</span>' +
+      '<div class="spacer"></div><button class="btn ghost" data-act="voucher-cancel">Cancel</button></div>' +
+    '<form id="voucherForm" autocomplete="off" onsubmit="return false">' +
+      '<div class="form-grid">' +
+        '<label class="field">Voucher No.<input id="vNo" value="' + esc(v.no) + '"></label>' +
+        '<label class="field">Date<input id="vDate" type="date" value="' + esc(v.date) + '"></label>' +
+        (isItemType(v.type) ? '<label class="field">Invoice Mode<select id="vMode"><option value="item"' + (v.mode === 'item' ? ' selected' : '') + '>Item Invoice</option><option value="accounting"' + (v.mode === 'accounting' ? ' selected' : '') + '>Accounting Invoice</option></select></label>' : '') +
+        (itemMode ? partySelect : '') +
+      '</div>' +
+      (itemMode ? itemTable : linesTable) +
+      (itemMode
+        ? '<div class="totals">' +
+            '<div><span>Taxable Value</span><b id="totTaxable">0.00</b></div>' +
+            '<div><span>CGST</span><b id="totCGST">0.00</b></div>' +
+            '<div><span>SGST</span><b id="totSGST">0.00</b></div>' +
+            '<div><span>IGST</span><b id="totIGST">0.00</b></div>' +
+            '<div class="grand"><span>Grand Total</span><b id="totGrand">0.00</b></div>' +
+          '</div><div id="derivedLines"></div>'
+        : '<div class="totals">' +
+            '<div><span>Total Debit</span><b id="totDr">0.00</b></div>' +
+            '<div><span>Total Credit</span><b id="totCr">0.00</b></div>' +
+            '<div><span>Difference</span><b id="totDiff">0.00</b></div>' +
+            '<div><span>Status</span><span id="balBadge" class="badge">—</span></div>' +
+          '</div>') +
+      '<div class="form-grid" style="margin-top:12px">' +
+        '<label class="field full">Narration<textarea id="vNarration" rows="2">' + esc(v.narration || '') + '</textarea></label>' +
+      '</div>' +
+      '<div class="btnrow"><button type="button" class="btn primary" data-act="voucher-save">Save Voucher (Ctrl+Enter)</button>' +
+      '<button type="button" class="btn ghost" data-act="voucher-cancel">Cancel</button></div>' +
+    '</form>' +
+  '</div>';
+};
+
+function syncItemsFromDOM(){
+  const rows = $$('#itemsBody tr');
+  vform.items = rows.map(tr => {
+    const g = f => tr.querySelector('[data-f="' + f + '"]');
+    return {itemId: g('itemId') ? g('itemId').value : '', qty: g('qty') ? num(g('qty').value) : 0, rate: g('rate') ? num(g('rate').value) : 0, gstRate: g('gstRate') ? num(g('gstRate').value) : 0};
+  });
+  vform.items.forEach(it => { it.amount = r2(num(it.qty) * num(it.rate)); });
+}
+function syncLinesFromDOM(){
+  const rows = $$('#linesBody tr');
+  vform.lines = rows.map(tr => {
+    const g = f => tr.querySelector('[data-f="' + f + '"]');
+    const ledgerId = g('ledgerId') ? g('ledgerId').value : '';
+    if(g('side') && g('amt')){
+      const side = g('side').value === 'Cr' ? 'Cr' : 'Dr';
+      const amt = num(g('amt').value);
+      return {ledgerId: ledgerId, side: side, dr: side === 'Dr' ? amt : 0, cr: side === 'Cr' ? amt : 0};
+    }
+    const dr = g('dr') ? num(g('dr').value) : 0;
+    const cr = g('cr') ? num(g('cr').value) : 0;
+    return {ledgerId: ledgerId, side: cr > 0 && !dr ? 'Cr' : 'Dr', dr: dr, cr: cr};
+  });
+}
+function syncVoucherFromDOM(){
+  if(!vform) return;
+  const noEl = $('#vNo'), dtEl = $('#vDate'), narEl = $('#vNarration'), pEl = $('#vParty');
+  if(noEl) vform.no = noEl.value;
+  if(dtEl) vform.date = dtEl.value;
+  if(narEl) vform.narration = narEl.value;
+  if(pEl) vform.partyId = pEl.value;
+  if(isItemType(vform.type) && vform.mode === 'item'){ if($('#itemsBody')) syncItemsFromDOM(); }
+  else if($('#linesBody')) syncLinesFromDOM();
+}
+function updateVoucherTotals(){
+  const c = activeCompany(); const v = vform;
+  if(!c || !v) return;
+  const set = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+  if(isItemType(v.type) && v.mode === 'item'){
+    const party = ledgerById(c, v.partyId);
+    const t = computeItemTotals(c, v.items, party);
+    $$('#itemsBody tr').forEach((tr, i) => {
+      const it = v.items[i]; if(!it) return;
+      const el = tr.querySelector('.rowAmt'); if(el) el.textContent = fmt(it.amount);
+    });
+    set('totTaxable', fmt(t.taxable)); set('totCGST', fmt(t.cgst)); set('totSGST', fmt(t.sgst));
+    set('totIGST', fmt(t.igst)); set('totGrand', fmt(t.total));
+    const prev = document.getElementById('derivedLines');
+    if(prev) prev.innerHTML = (v.partyId ? derivedLinesHTML(c, v.type, v.partyId, t) : '<p class="muted small">Select a party ledger to see the ledger effect.</p>');
+  } else {
+    const dr = r2(v.lines.reduce((s, l) => s + num(l.dr), 0));
+    const cr = r2(v.lines.reduce((s, l) => s + num(l.cr), 0));
+    set('totDr', fmt(dr)); set('totCr', fmt(cr)); set('totDiff', fmt(r2(dr - cr)));
+    const badge = document.getElementById('balBadge');
+    if(badge){
+      const ok = Math.abs(dr - cr) < 0.005 && dr > 0;
+      badge.textContent = ok ? 'Balanced' : (Math.abs(dr - cr) < 0.005 ? 'Enter amounts' : 'Difference ' + fmt(Math.abs(dr - cr)));
+      badge.className = 'badge ' + (ok ? 'ok' : 'bad');
+    }
+  }
+}
+ACTIONS['vrow-add'] = function(ds){
+  syncVoucherFromDOM();
+  if(ds.kind === 'item') vform.items.push({itemId:'', qty:1, rate:0, gstRate:0});
+  else vform.lines.push({ledgerId:'', dr:0, cr:0, side: vform.lines.length % 2 === 0 ? 'Dr' : 'Cr'});
+  render();
+};
+ACTIONS['vrow-del'] = function(ds){
+  syncVoucherFromDOM();
+  const i = parseInt(ds.idx, 10);
+  if(ds.kind === 'item'){ vform.items.splice(i, 1); if(!vform.items.length) vform.items.push({itemId:'', qty:1, rate:0, gstRate:0}); }
+  else { vform.lines.splice(i, 1); if(vform.lines.length < 2) vform.lines = [{ledgerId:'', dr:0, cr:0, side:'Dr'}, {ledgerId:'', dr:0, cr:0, side:'Cr'}]; }
+  render();
+};
+ACTIONS['voucher-cancel'] = function(){ vform = null; back(); };
+ACTIONS['voucher-alter'] = function(ds){ openVoucher(null, ds.id); };
+ACTIONS['voucher-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const v = c.vouchers.find(x => x.id === ds.id); if(!v) return;
+  if(!confirm('Delete ' + v.type + ' voucher No. ' + v.no + ' dated ' + fmtDate(v.date) + '?')) return;
+  c.vouchers = c.vouchers.filter(x => x.id !== ds.id);
+  saveDB(); toast('Voucher deleted', 'ok');
+  if(route.name === 'voucher-view' || route.name === 'voucher-form'){ vform = null; back(); } else render();
+};
+ACTIONS['voucher-save'] = function(){ saveVoucher(); };
+
+function saveVoucher(){
+  const c = activeCompany(); const v = vform;
+  if(!c || !v) return;
+  syncVoucherFromDOM();
+  if(!v.date) return toast('Enter a voucher date', 'bad');
+  if(isItemType(v.type) && v.mode === 'item'){
+    v.items = v.items.filter(it => it.itemId && num(it.qty) !== 0);
+    if(!v.items.length) return toast('Add at least one stock item', 'bad');
+    if(!v.partyId) return toast('Select a party ledger', 'bad');
+    const party = ledgerById(c, v.partyId);
+    if(!party) return toast('Party ledger not found', 'bad');
+    const t = computeItemTotals(c, v.items, party);
+    v.lines = buildItemLines(c, v.type, v.partyId, t);
+    v.gst = {taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total, intra: t.intra};
+    v.total = t.total;
+    v.mode = 'item';
+  } else {
+    v.lines = v.lines.filter(l => l.ledgerId && (num(l.dr) || num(l.cr)));
+    if(v.lines.length < 2) return toast('Enter at least two ledger lines', 'bad');
+    const dr = r2(v.lines.reduce((s, l) => s + num(l.dr), 0));
+    const cr = r2(v.lines.reduce((s, l) => s + num(l.cr), 0));
+    if(Math.abs(dr - cr) > 0.009) return toast('Total Debit (' + fmt(dr) + ') must equal Total Credit (' + fmt(cr) + ')', 'bad');
+    if(dr <= 0) return toast('Voucher amount must be greater than zero', 'bad');
+    v.total = dr; v.gst = null; v.items = []; v.mode = 'accounting';
+    if(isItemType(v.type)) v.partyId = '';
+  }
+  if(!String(v.no).trim()) v.no = nextVoucherNo(c, v.type);
+  v.no = String(v.no).trim();
+  if(c.vouchers.some(x => x.type === v.type && x.no === v.no && x.id !== v.id)) return toast('Voucher No. ' + v.no + ' already exists for ' + v.type, 'bad');
+  if(v.id){
+    const i = c.vouchers.findIndex(x => x.id === v.id);
+    if(i === -1) return toast('Voucher not found', 'bad');
+    c.vouchers[i] = Object.assign({}, v, {updatedAt: Date.now()});
+    saveDB(); toast(v.type + ' voucher altered', 'ok');
+  } else {
+    v.id = uid('vch'); v.createdAt = Date.now();
+    c.vouchers.push(v);
+    saveDB(); toast(v.type + ' voucher saved', 'ok');
+  }
+  vform = null;
+  go('daybook', {}, true);
+}
+
+VIEWS['voucher-view'] = function(c, p){
+  if(!c) return noCompany();
+  const v = c.vouchers.find(x => x.id === p.id);
+  if(!v) return '<div class="card"><h2>Voucher not found</h2><button class="btn" data-act="back">Back</button></div>';
+  const actions = '<div class="btnrow no-print" style="margin-bottom:12px">' +
+    '<button class="btn" data-act="back">Back</button>' +
+    '<button class="btn" data-act="voucher-alter" data-id="' + v.id + '">Alter</button>' +
+    '<button class="btn" data-act="print">Print</button>' +
+    '<button class="btn danger" data-act="voucher-delete" data-id="' + v.id + '">Delete</button></div>';
+  if(v.mode === 'item' && v.items && v.items.length){
+    return actions + '<div class="card invoice">' + invoiceHTML(c, v) + '</div>';
+  }
+  const lines = v.lines || [];
+  return actions + '<div class="card">' +
+    '<div class="card-head"><h2>' + esc(v.type) + ' Voucher</h2><span class="badge">No. ' + esc(v.no) + '</span><span class="badge">' + fmtDate(v.date) + '</span></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Ledger</th><th class="num">Debit (₹)</th><th class="num">Credit (₹)</th></tr></thead><tbody>' +
+    lines.map(l => '<tr><td>' + esc((ledgerById(c, l.ledgerId) || {}).name || '—') + '</td><td class="num">' + (num(l.dr) ? fmt(l.dr) : '') + '</td><td class="num">' + (num(l.cr) ? fmt(l.cr) : '') + '</td></tr>').join('') +
+    '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(lines.reduce((s, l) => s + num(l.dr), 0)) + '</th><th class="num">' + fmt(lines.reduce((s, l) => s + num(l.cr), 0)) + '</th></tr></tfoot></table></div>' +
+    (v.narration ? '<p style="margin-top:10px"><b>Narration:</b> ' + esc(v.narration) + '</p>' : '') +
+  '</div>';
+};
+
+function invoiceHTML(c, v){
+  const party = ledgerById(c, v.partyId) || {};
+  const g = v.gst || {taxable: v.total, cgst: 0, sgst: 0, igst: 0, total: v.total};
+  const title = v.type === 'Sales' ? 'Tax Invoice' : (v.type === 'Purchase' ? 'Purchase Invoice' : v.type);
+  const rows = (v.items || []).map((it, i) => {
+    const item = c.items.find(x => x.id === it.itemId) || {};
+    const amt = r2(num(it.qty) * num(it.rate));
+    const tax = r2(amt * num(it.gstRate) / 100);
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(item.name || 'Item') + '</td><td>' + esc(item.hsn || '') + '</td>' +
+      '<td class="num">' + fmtQ(it.qty) + '</td><td>' + esc(unitName(c, item.unitId)) + '</td>' +
+      '<td class="num">' + fmt(it.rate) + '</td><td class="num">' + num(it.gstRate) + '%</td>' +
+      '<td class="num">' + fmt(amt) + '</td><td class="num">' + fmt(tax) + '</td></tr>';
+  }).join('');
+  return '<div class="invoice-head">' +
+      '<div><div class="invoice-title">' + esc(title) + '</div>' +
+        '<div style="font-size:16px;font-weight:700">' + esc(c.mailingName || c.name) + '</div>' +
+        '<div>' + esc(c.address || '') + '</div>' +
+        '<div>' + esc([c.state, c.pin].filter(Boolean).join(' - ')) + '</div>' +
+        '<div>' + esc([c.mobile ? 'Mobile: ' + c.mobile : '', c.email].filter(Boolean).join(' · ')) + '</div>' +
+        (c.gstin ? '<div>GSTIN: ' + esc(c.gstin) + '</div>' : '') +
+      '</div>' +
+      '<div class="inv-box">' +
+        '<div><span class="k">Voucher No.</span> <b>' + esc(v.no) + '</b></div>' +
+        '<div><span class="k">Date</span> <b>' + fmtDate(v.date) + '</b></div>' +
+        '<div><span class="k">Financial Year</span> ' + esc(fyLabel(c.fyFrom)) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="inv-box" style="margin-bottom:10px">' +
+      '<div class="k">' + (v.type === 'Purchase' ? 'Supplier' : 'Bill To') + '</div>' +
+      '<div style="font-weight:700">' + esc(party.name || '—') + '</div>' +
+      '<div>' + esc(party.address || '') + '</div>' +
+      '<div>' + esc([party.state, party.gstin ? 'GSTIN: ' + party.gstin : ''].filter(Boolean).join(' · ')) + '</div>' +
+    '</div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Item</th><th>HSN/SAC</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">GST</th><th class="num">Taxable</th><th class="num">Tax</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' +
+    '<div class="invoice-foot">' +
+      '<div><div class="muted small">Amount in words</div><b>' + esc(inWords(g.total)) + ' Rupees Only</b>' +
+        (v.narration ? '<div class="muted small" style="margin-top:8px">Narration: ' + esc(v.narration) + '</div>' : '') +
+      '</div>' +
+      '<table class="table" style="min-width:280px;max-width:340px">' +
+        '<tbody>' +
+          '<tr><td>Taxable Value</td><td class="num">' + fmt(g.taxable) + '</td></tr>' +
+          '<tr><td>CGST</td><td class="num">' + fmt(g.cgst) + '</td></tr>' +
+          '<tr><td>SGST</td><td class="num">' + fmt(g.sgst) + '</td></tr>' +
+          '<tr><td>IGST</td><td class="num">' + fmt(g.igst) + '</td></tr>' +
+          '<tr class="total-row"><td>Grand Total</td><td class="num">₹ ' + fmt(g.total) + '</td></tr>' +
+        '</tbody>' +
+      '</table>' +
+    '</div>' +
+    '<div class="invoice-foot"><div></div><div class="signbox">Authorised Signatory</div></div>';
+}
+
+/* ---------------------------------------------------------------------
+   REPORTS
+   --------------------------------------------------------------------- */
+function reportFilters(c, p, extra){
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  return '<div class="filters report-filters">' +
+    '<label>From<input type="date" data-param="from" value="' + esc(from) + '"></label>' +
+    '<label>To<input type="date" data-param="to" value="' + esc(to) + '"></label>' +
+    (extra || '') +
+    '<button class="btn no-print" data-act="print">Print</button>' +
+  '</div>';
+}
+
+VIEWS.daybook = function(c, p){
+  if(!c) return noCompany();
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  const type = p.type || '';
+  const vs = c.vouchers.filter(v => v.date >= from && v.date <= to && (!type || v.type === type))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+  const total = r2(vs.reduce((s, v) => s + num(v.total), 0));
+  const typeOpts = '<option value="">All Vouchers</option>' + VTYPES.map(t => '<option' + (t === type ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const rows = vs.map(v => '<tr>' +
+    '<td>' + fmtDate(v.date) + '</td><td>' + esc(v.type) + '</td><td>' + esc(v.no) + '</td>' +
+    '<td>' + esc(voucherParticulars(c, v)) + '</td>' +
+    '<td class="num">' + fmt(v.total) + '</td>' +
+    '<td class="no-print actions"><button class="btn sm" data-go="voucher-view" data-id="' + v.id + '">View</button>' +
+    '<button class="btn sm" data-act="voucher-alter" data-id="' + v.id + '">Alter</button>' +
+    '<button class="btn sm danger" data-act="voucher-delete" data-id="' + v.id + '">Delete</button></td></tr>').join('');
+  return '<div class="card"><div class="card-head"><h2>Day Book</h2><span class="badge">' + vs.length + ' vouchers</span></div>' +
+    reportFilters(c, p, '<label>Voucher Type<select data-param="type">' + typeOpts + '</select></label>') +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Voucher Type</th><th>No.</th><th>Particulars</th><th class="num">Amount (₹)</th><th class="no-print">Actions</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(6, 'No vouchers in this period')) + '</tbody>' +
+    '<tfoot><tr><th colspan="4">Total</th><th class="num">' + fmt(total) + '</th><th class="no-print"></th></tr></tfoot></table></div></div>';
+};
+
+VIEWS.trial = function(c){
+  if(!c) return noCompany();
+  const gb = groupBalances(c);
+  let rows = '', oDr = 0, oCr = 0, tDr = 0, tCr = 0, cDr = 0, cCr = 0;
+  for(const g of c.groups){
+    const b = gb.get(g.id);
+    if(!b) continue;
+    const led = b.ledgers.filter(x => Math.abs(x.open) > 0.004 || x.dr > 0 || x.cr > 0 || Math.abs(x.close) > 0.004);
+    if(!led.length) continue;
+    rows += '<tr class="sub-row"><td>' + esc(g.name) + '</td>' +
+      '<td class="num">' + (b.open >= 0 ? fmt(b.open) : '') + '</td><td class="num">' + (b.open < 0 ? fmt(-b.open) : '') + '</td>' +
+      '<td class="num">' + fmt(b.dr) + '</td><td class="num">' + fmt(b.cr) + '</td>' +
+      '<td class="num">' + (b.close >= 0 ? fmt(b.close) : '') + '</td><td class="num">' + (b.close < 0 ? fmt(-b.close) : '') + '</td></tr>';
+    for(const x of led){
+      rows += '<tr class="indent"><td>' + esc(x.ledger.name) + '</td>' +
+        '<td class="num">' + (x.open >= 0 ? fmt(x.open) : '') + '</td><td class="num">' + (x.open < 0 ? fmt(-x.open) : '') + '</td>' +
+        '<td class="num">' + fmt(x.dr) + '</td><td class="num">' + fmt(x.cr) + '</td>' +
+        '<td class="num">' + (x.close >= 0 ? fmt(x.close) : '') + '</td><td class="num">' + (x.close < 0 ? fmt(-x.close) : '') + '</td></tr>';
+    }
+    oDr += Math.max(b.open, 0); oCr += Math.max(-b.open, 0);
+    tDr += b.dr; tCr += b.cr;
+    cDr += Math.max(b.close, 0); cCr += Math.max(-b.close, 0);
+  }
+  const ok = Math.abs(cDr - cCr) < 0.01;
+  return '<div class="card"><div class="card-head"><h2>Trial Balance</h2><span class="badge">' + esc(fyLabel(c.fyFrom)) + '</span></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th rowspan="2">Particulars</th><th colspan="2" style="text-align:center">Opening Balance</th><th colspan="2" style="text-align:center">Transactions</th><th colspan="2" style="text-align:center">Closing Balance</th></tr>' +
+    '<tr><th class="num">Dr</th><th class="num">Cr</th><th class="num">Dr</th><th class="num">Cr</th><th class="num">Dr</th><th class="num">Cr</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(7, 'No ledger balances yet')) + '</tbody>' +
+    '<tfoot><tr><th>Total</th><th class="num">' + fmt(oDr) + '</th><th class="num">' + fmt(oCr) + '</th><th class="num">' + fmt(tDr) + '</th><th class="num">' + fmt(tCr) + '</th><th class="num">' + fmt(cDr) + '</th><th class="num">' + fmt(cCr) + '</th></tr></tfoot></table></div>' +
+    '<div class="verify"><span class="badge ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Trial Balance tallied' : 'Difference: ' + fmt(Math.abs(cDr - cCr))) + '</span>' +
+    '<span class="muted small">Closing stock is shown in the Balance Sheet and P&amp;L (Stock Summary), as in Tally-style books.</span></div></div>';
+};
+
+VIEWS.bs = function(c){
+  if(!c) return noCompany();
+  const bs = computeBS(c);
+  const grpRow = (x, side) => x.virtual
+    ? '<tr><td>' + esc(x.name) + '</td><td class="num">' + fmt(x.amount) + '</td></tr>'
+    : '<tr class="clickable" data-go="group-drill" data-gid="' + x.group.id + '"><td>' + esc(x.group.name) + ' <span class="muted small">›</span></td><td class="num">' + fmt(x.amount) + '</td></tr>';
+  const liabRows = bs.liab.map(x => grpRow(x, 'L')).join('') +
+    '<tr><td>Profit &amp; Loss A/c <span class="muted small">(Net ' + (bs.pl.netProfit >= 0 ? 'Profit' : 'Loss') + ')</span></td><td class="num">' + fmt(bs.pl.netProfit) + '</td></tr>' +
+    (Math.abs(bs.diff) > 0.01 ? '<tr><td>Difference in Opening Balance</td><td class="num">' + fmt(bs.diff) + '</td></tr>' : '');
+  const assetRows = bs.assets.map(x => grpRow(x, 'R')).join('');
+  const totalLiab = r2(bs.totalLiab + (Math.abs(bs.diff) > 0.01 ? bs.diff : 0));
+  return '<div class="card"><div class="card-head"><h2>Balance Sheet</h2><span class="badge">' + esc(c.name) + '</span><span class="badge">As at ' + fmtDate(fyEnd(c.fyFrom)) + '</span>' +
+    '<div class="spacer"></div><button class="btn no-print" data-act="print">Print</button></div>' +
+    '<div class="bs-grid">' +
+      '<div class="bs-col"><h3>Liabilities</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead>' +
+      '<tbody>' + liabRows + '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(totalLiab) + '</th></tr></tfoot></table></div></div>' +
+      '<div class="bs-col"><h3>Assets</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead>' +
+      '<tbody>' + (assetRows || emptyRow(2, 'No assets')) + '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(bs.totalAssets) + '</th></tr></tfoot></table></div></div>' +
+    '</div>' +
+    '<div class="verify"><span class="badge ' + (Math.abs(bs.diff) < 0.01 ? 'ok' : 'bad') + '">' + (Math.abs(bs.diff) < 0.01 ? 'Balance Sheet tallied' : 'Difference: ' + fmt(Math.abs(bs.diff))) + '</span>' +
+    '<span class="muted small">Click a group to drill down to ledgers, then to the ledger statement.</span>' +
+    (Math.abs(bs.diff) > 0.01 ? '<span class="muted small">Difference in opening balances: keep total opening Dr equal to total opening Cr (for example, set the Capital A/c opening balance to match Opening Stock).</span>' : '') +
+    '</div></div>';
+};
+
+VIEWS['group-drill'] = function(c, p){
+  if(!c) return noCompany();
+  const g = c.groups.find(x => x.id === p.gid);
+  if(!g) return '<div class="card"><h2>Group not found</h2><button class="btn" data-act="back">Back</button></div>';
+  const gb = groupBalances(c);
+  const b = gb.get(g.id) || {ledgers: [], close: 0, dr: 0, cr: 0};
+  const rows = b.ledgers.map(x => '<tr class="clickable" data-go="ledger-stmt" data-lid="' + x.ledger.id + '">' +
+    '<td>' + esc(x.ledger.name) + '</td><td class="num">' + fmt(x.dr) + '</td><td class="num">' + fmt(x.cr) + '</td>' +
+    '<td class="num">' + (Math.abs(x.close) > 0.004 ? drCrText(x.close) : '0.00') + '</td></tr>').join('');
+  return '<div class="card"><div class="card-head"><h2>' + esc(g.name) + '</h2><span class="badge">' + esc(g.nature) + '</span>' +
+    '<div class="spacer"></div><button class="btn no-print" data-act="back">Back</button></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Ledger</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Closing</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(4, 'No ledgers in this group')) + '</tbody>' +
+    '<tfoot><tr><th>Total</th><th class="num">' + fmt(b.dr) + '</th><th class="num">' + fmt(b.cr) + '</th><th class="num">' + (Math.abs(b.close) > 0.004 ? drCrText(b.close) : '0.00') + '</th></tr></tfoot></table></div></div>';
+};
+
+VIEWS.pl = function(c){
+  if(!c) return noCompany();
+  const pl = computePL(c);
+  const row = (label, amt, gid) => '<tr' + (gid ? ' class="clickable" data-go="group-drill" data-gid="' + gid + '"' : '') + '><td>' + label + '</td><td class="num">' + fmt(amt) + '</td></tr>';
+  const d = pl.detail;
+  const gid = x => x.group ? x.group.id : '';
+  const tradingDr = r2(pl.openingStock + pl.purchases + pl.directExp);
+  const tradingCr = r2(pl.sales + pl.directInc + pl.closingStock);
+  const pnlDr = r2(pl.indirectExp + Math.max(pl.netProfit, 0));
+  const pnlCr = r2(pl.grossProfit + pl.indirectInc + Math.max(-pl.netProfit, 0));
+  return '<div class="card"><div class="card-head"><h2>Profit &amp; Loss A/c</h2><span class="badge">' + esc(c.name) + '</span><span class="badge">' + fmtDate(c.fyFrom) + ' to ' + fmtDate(fyEnd(c.fyFrom)) + '</span>' +
+    '<div class="spacer"></div><button class="btn no-print" data-act="print">Print</button></div>' +
+    '<div class="bs-grid">' +
+      '<div class="bs-col"><h3>Trading Account — Debit</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead><tbody>' +
+        row('Opening Stock', pl.openingStock) + row('Purchases', pl.purchases, gid(d.purchases)) + row('Direct Expenses', pl.directExp, gid(d.directExp)) +
+        row('<b>Gross Profit c/d</b>', Math.max(pl.grossProfit, 0)) +
+        '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(Math.max(tradingDr, tradingCr)) + '</th></tr></tfoot></table></div></div>' +
+      '<div class="bs-col"><h3>Trading Account — Credit</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead><tbody>' +
+        row('Sales', pl.sales, gid(d.sales)) + row('Direct Incomes', pl.directInc, gid(d.directInc)) + row('Closing Stock', pl.closingStock) +
+        (pl.grossProfit < 0 ? row('<b>Gross Loss c/d</b>', Math.abs(pl.grossProfit)) : '') +
+        '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(Math.max(tradingDr, tradingCr)) + '</th></tr></tfoot></table></div></div>' +
+    '</div>' +
+    '<div class="bs-grid" style="margin-top:14px">' +
+      '<div class="bs-col"><h3>Profit &amp; Loss — Debit</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead><tbody>' +
+        row('Indirect Expenses', pl.indirectExp, gid(d.indirectExp)) +
+        (pl.netProfit >= 0 ? row('<b>Net Profit</b>', pl.netProfit) : '') +
+        '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(Math.max(pnlDr, pnlCr)) + '</th></tr></tfoot></table></div></div>' +
+      '<div class="bs-col"><h3>Profit &amp; Loss — Credit</h3><div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead><tbody>' +
+        row('Gross Profit b/d', Math.max(pl.grossProfit, 0)) + row('Indirect Incomes', pl.indirectInc, gid(d.indirectInc)) +
+        (pl.netProfit < 0 ? row('<b>Net Loss</b>', Math.abs(pl.netProfit)) : '') +
+        '</tbody><tfoot><tr><th>Total</th><th class="num">' + fmt(Math.max(pnlDr, pnlCr)) + '</th></tr></tfoot></table></div></div>' +
+    '</div>' +
+    '<div class="verify"><span class="badge ' + (pl.netProfit >= 0 ? 'ok' : 'warn') + '">Net ' + (pl.netProfit >= 0 ? 'Profit' : 'Loss') + ': ₹ ' + fmt(Math.abs(pl.netProfit)) + '</span></div></div>';
+};
+
+VIEWS.cashbank = function(c, p){
+  if(!c) return noCompany();
+  const banks = c.ledgers.filter(l => ['Cash-in-hand', 'Bank Accounts'].indexOf(groupName(c, l.groupId)) !== -1);
+  const list = banks.length ? banks : c.ledgers;
+  const lid = p.lid || (list[0] || {}).id;
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  const st = ledgerStatement(c, lid, from, to);
+  const sel = '<label>Cash / Bank Ledger<select data-param="lid">' + list.map(l => '<option value="' + l.id + '"' + (l.id === lid ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</select></label>';
+  if(!st) return '<div class="card"><h2>Cash / Bank Book</h2><p class="muted">No cash or bank ledger found.</p></div>';
+  const rows = st.rows.map(r => '<tr>' +
+    '<td>' + fmtDate(r.date) + '</td><td>' + esc(r.v.type) + '</td><td>' + esc(r.v.no) + '</td>' +
+    '<td>' + esc(voucherParticulars(c, r.v)) + '</td>' +
+    '<td class="num">' + (r.dr ? fmt(r.dr) : '') + '</td><td class="num">' + (r.cr ? fmt(r.cr) : '') + '</td>' +
+    '<td class="num">' + drCrText(r.bal) + '</td></tr>').join('');
+  return '<div class="card"><div class="card-head"><h2>Cash / Bank Book — ' + esc(st.ledger.name) + '</h2></div>' +
+    reportFilters(c, p, sel) +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Type</th><th>No.</th><th>Particulars</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>' +
+    '<tbody><tr class="sub-row"><td colspan="6">Opening Balance</td><td class="num">' + drCrText(st.opening) + '</td></tr>' +
+    (rows || emptyRow(7, 'No transactions in this period')) +
+    '</tbody><tfoot><tr><th colspan="6">Closing Balance</th><th class="num">' + drCrText(st.closing) + '</th></tr></tfoot></table></div></div>';
+};
+
+VIEWS['ledger-stmt'] = function(c, p){
+  if(!c) return noCompany();
+  const lid = p.lid || (c.ledgers[0] || {}).id;
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  const st = ledgerStatement(c, lid, from, to);
+  const sel = '<label>Ledger<select data-param="lid">' + c.ledgers.map(l => '<option value="' + l.id + '"' + (l.id === lid ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</select></label>';
+  if(!st) return '<div class="card"><h2>Ledger Statement</h2><p class="muted">Select a ledger.</p></div>';
+  const rows = st.rows.map(r => '<tr class="clickable" data-go="voucher-view" data-id="' + r.v.id + '">' +
+    '<td>' + fmtDate(r.date) + '</td><td>' + esc(r.v.type) + '</td><td>' + esc(r.v.no) + '</td>' +
+    '<td>' + esc(voucherParticulars(c, r.v)) + '</td>' +
+    '<td class="num">' + (r.dr ? fmt(r.dr) : '') + '</td><td class="num">' + (r.cr ? fmt(r.cr) : '') + '</td>' +
+    '<td class="num">' + drCrText(r.bal) + '</td></tr>').join('');
+  const gname = groupName(c, st.ledger.groupId);
+  return '<div class="card"><div class="card-head"><h2>Ledger Account — ' + esc(st.ledger.name) + '</h2><span class="badge">' + esc(gname) + '</span>' +
+    (st.ledger.gstin ? '<span class="badge">GSTIN ' + esc(st.ledger.gstin) + '</span>' : '') + '</div>' +
+    reportFilters(c, p, sel) +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Type</th><th>No.</th><th>Particulars</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>' +
+    '<tbody><tr class="sub-row"><td colspan="6">Opening Balance</td><td class="num">' + drCrText(st.opening) + '</td></tr>' +
+    (rows || emptyRow(7, 'No transactions in this period')) +
+    '</tbody><tfoot><tr><th colspan="6">Closing Balance</th><th class="num">' + drCrText(st.closing) + '</th></tr></tfoot></table></div></div>';
+};
+
+VIEWS.salesreg = function(c, p){
+  if(!c) return noCompany();
+  const type = p.type || 'Sales';
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  const vs = c.vouchers.filter(v => v.type === type && v.date >= from && v.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  let tTax = 0, tCg = 0, tSg = 0, tIg = 0, tTot = 0;
+  const rows = vs.map(v => {
+    const g = v.gst || {taxable: v.total, cgst: 0, sgst: 0, igst: 0};
+    tTax += num(g.taxable); tCg += num(g.cgst); tSg += num(g.sgst); tIg += num(g.igst); tTot += num(v.total);
+    return '<tr class="clickable" data-go="voucher-view" data-id="' + v.id + '">' +
+      '<td>' + fmtDate(v.date) + '</td><td>' + esc(v.no) + '</td><td>' + esc(voucherParticulars(c, v)) + '</td>' +
+      '<td class="num">' + fmt(g.taxable) + '</td><td class="num">' + fmt(g.cgst) + '</td><td class="num">' + fmt(g.sgst) + '</td>' +
+      '<td class="num">' + fmt(g.igst) + '</td><td class="num">' + fmt(v.total) + '</td></tr>';
+  }).join('');
+  const sel = '<label>Register<select data-param="type">' + ['Sales','Purchase','Credit Note','Debit Note'].map(t => '<option' + (t === type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>';
+  return '<div class="card"><div class="card-head"><h2>' + esc(type) + ' Register</h2><span class="badge">' + vs.length + ' vouchers</span></div>' +
+    reportFilters(c, p, sel) +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>No.</th><th>Party</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total</th></tr></thead>' +
+    '<tbody>' + (rows || emptyRow(8, 'No ' + type + ' vouchers in this period')) + '</tbody>' +
+    '<tfoot><tr><th colspan="3">Total</th><th class="num">' + fmt(tTax) + '</th><th class="num">' + fmt(tCg) + '</th><th class="num">' + fmt(tSg) + '</th><th class="num">' + fmt(tIg) + '</th><th class="num">' + fmt(tTot) + '</th></tr></tfoot></table></div></div>';
+};
+
+VIEWS.stock = function(c){
+  if(!c) return noCompany();
+  const rows = stockSummary(c);
+  const tot = rows.reduce((s, r) => ({open: s.open + r.openQty, in: s.in + r.inQty, out: s.out + r.outQty, close: s.close + r.closingQty, val: s.val + r.value}), {open:0, in:0, out:0, close:0, val:0});
+  const body = rows.map(r => '<tr><td>' + esc(r.item.name) + '</td><td>' + esc(unitName(c, r.item.unitId)) + '</td>' +
+    '<td class="num">' + fmtQ(r.openQty) + '</td><td class="num">' + fmtQ(r.inQty) + '</td><td class="num">' + fmtQ(r.outQty) + '</td>' +
+    '<td class="num">' + fmtQ(r.closingQty) + '</td><td class="num">' + fmt(r.avgRate) + '</td><td class="num">' + fmt(r.value) + '</td></tr>').join('');
+  return '<div class="card"><div class="card-head"><h2>Stock Summary</h2><span class="badge">As at ' + fmtDate(todayISO()) + '</span>' +
+    '<div class="spacer"></div><button class="btn no-print" data-act="print">Print</button></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Item</th><th>Unit</th><th class="num">Opening Qty</th><th class="num">Inward</th><th class="num">Outward</th><th class="num">Closing Qty</th><th class="num">Rate</th><th class="num">Value (₹)</th></tr></thead>' +
+    '<tbody>' + (body || emptyRow(8, 'No stock items yet')) + '</tbody>' +
+    '<tfoot><tr><th colspan="2">Total</th><th class="num">' + fmtQ(tot.open) + '</th><th class="num">' + fmtQ(tot.in) + '</th><th class="num">' + fmtQ(tot.out) + '</th><th class="num">' + fmtQ(tot.close) + '</th><th></th><th class="num">' + fmt(tot.val) + '</th></tr></tfoot></table></div>' +
+    '<p class="muted small" style="margin-top:8px">Closing value is computed at weighted average cost (opening + purchases/returns).</p></div>';
+};
+
+VIEWS.gst = function(c, p){
+  if(!c) return noCompany();
+  const from = p.from || c.fyFrom, to = p.to || fyEnd(c.fyFrom);
+  const types = ['Sales','Credit Note','Purchase','Debit Note'];
+  const sums = {};
+  for(const t of types) sums[t] = {taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0, n: 0};
+  for(const v of c.vouchers){
+    if(v.date < from || v.date > to) continue;
+    if(types.indexOf(v.type) === -1) continue;
+    const g = v.gst || {taxable: v.total, cgst: 0, sgst: 0, igst: 0};
+    const s = sums[v.type];
+    s.taxable += num(g.taxable); s.cgst += num(g.cgst); s.sgst += num(g.sgst); s.igst += num(g.igst); s.total += num(v.total); s.n++;
+  }
+  const output = {cgst: sums['Sales'].cgst - sums['Credit Note'].cgst, sgst: sums['Sales'].sgst - sums['Credit Note'].sgst, igst: sums['Sales'].igst - sums['Credit Note'].igst};
+  const input = {cgst: sums['Purchase'].cgst - sums['Debit Note'].cgst, sgst: sums['Purchase'].sgst - sums['Debit Note'].sgst, igst: sums['Purchase'].igst - sums['Debit Note'].igst};
+  const rows = types.map(t => '<tr><td>' + esc(t) + '</td><td class="num">' + sums[t].n + '</td><td class="num">' + fmt(sums[t].taxable) + '</td><td class="num">' + fmt(sums[t].cgst) + '</td><td class="num">' + fmt(sums[t].sgst) + '</td><td class="num">' + fmt(sums[t].igst) + '</td><td class="num">' + fmt(sums[t].total) + '</td></tr>').join('');
+  const net = {cgst: r2(output.cgst - input.cgst), sgst: r2(output.sgst - input.sgst), igst: r2(output.igst - input.igst)};
+  const netTotal = r2(net.cgst + net.sgst + net.igst);
+  return '<div class="card"><div class="card-head"><h2>GST Summary</h2><span class="badge">' + fmtDate(from) + ' to ' + fmtDate(to) + '</span></div>' +
+    reportFilters(c, p) +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Voucher Type</th><th class="num">Count</th><th class="num">Taxable Value</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Invoice Value</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' +
+    '<h3 class="sec-title">Net GST position</h3>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Particulars</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total</th></tr></thead><tbody>' +
+    '<tr><td>Output tax (Sales − Credit Notes)</td><td class="num">' + fmt(output.cgst) + '</td><td class="num">' + fmt(output.sgst) + '</td><td class="num">' + fmt(output.igst) + '</td><td class="num">' + fmt(output.cgst + output.sgst + output.igst) + '</td></tr>' +
+    '<tr><td>Input tax credit (Purchase − Debit Notes)</td><td class="num">' + fmt(input.cgst) + '</td><td class="num">' + fmt(input.sgst) + '</td><td class="num">' + fmt(input.igst) + '</td><td class="num">' + fmt(input.cgst + input.sgst + input.igst) + '</td></tr>' +
+    '<tr class="total-row"><td>Net GST ' + (netTotal >= 0 ? 'payable' : 'refundable') + '</td><td class="num">' + fmt(net.cgst) + '</td><td class="num">' + fmt(net.sgst) + '</td><td class="num">' + fmt(net.igst) + '</td><td class="num">' + fmt(netTotal) + '</td></tr>' +
+    '</tbody></table></div>' +
+    '<p class="muted small" style="margin-top:8px">Only item-invoice vouchers carry GST. Accounting-invoice vouchers are included at their full value with nil tax.</p></div>';
+};
+
+/* ---------------------------------------------------------------------
+   ALTER HUB
+   --------------------------------------------------------------------- */
+VIEWS.alterhub = function(c){
+  if(!c) return noCompany();
+  return '<div class="card"><div class="card-head"><h2>Alter Hub</h2><span class="muted small">Search and alter any company, group, ledger, stock item, unit, godown or voucher in one place.</span></div>' +
+    '<div class="toolbar"><input class="input search" id="hubSearch" placeholder="Type a name, voucher no. or item…" autocomplete="off" style="max-width:420px"></div>' +
+    '<div id="hubResults"><p class="muted">Start typing to search.</p></div></div>';
+};
+function hubRowHTML(tag, name, meta, buttons){
+  return '<div class="hub-row"><span class="badge tag">' + esc(tag) + '</span><span class="name">' + esc(name) + '</span><span class="meta">' + esc(meta || '') + '</span>' + (buttons || '') + '</div>';
+}
+function hubResultsHTML(c, q){
+  q = String(q || '').trim().toLowerCase();
+  if(!q) return '<p class="muted">Start typing to search.</p>';
+  const out = [];
+  DB.companies.filter(x => x.name.toLowerCase().includes(q)).forEach(x => out.push(hubRowHTML('Company', x.name, fyLabel(x.fyFrom) + ' · ' + (x.state || ''),
+    '<button class="btn sm" data-act="company-edit" data-id="' + x.id + '">Alter</button><button class="btn sm danger" data-act="company-delete" data-id="' + x.id + '">Delete</button>')));
+  c.groups.filter(g => g.name.toLowerCase().includes(q)).forEach(g => out.push(hubRowHTML('Group', g.name, g.nature,
+    '<button class="btn sm" data-act="group-edit" data-id="' + g.id + '">Alter</button>' + (g.std ? '' : '<button class="btn sm danger" data-act="group-delete" data-id="' + g.id + '">Delete</button>'))));
+  c.ledgers.filter(l => l.name.toLowerCase().includes(q)).forEach(l => out.push(hubRowHTML('Ledger', l.name, groupName(c, l.groupId),
+    '<button class="btn sm" data-act="ledger-edit" data-id="' + l.id + '">Alter</button><button class="btn sm danger" data-act="ledger-delete" data-id="' + l.id + '">Delete</button>')));
+  c.stockGroups.filter(g => g.name.toLowerCase().includes(q)).forEach(g => out.push(hubRowHTML('Stock Group', g.name, '',
+    '<button class="btn sm" data-act="stockgroup-edit" data-id="' + g.id + '">Alter</button><button class="btn sm danger" data-act="stockgroup-delete" data-id="' + g.id + '">Delete</button>')));
+  c.units.filter(u => u.name.toLowerCase().includes(q)).forEach(u => out.push(hubRowHTML('Unit', u.name, '',
+    '<button class="btn sm" data-act="unit-edit" data-id="' + u.id + '">Alter</button><button class="btn sm danger" data-act="unit-delete" data-id="' + u.id + '">Delete</button>')));
+  c.godowns.filter(g => g.name.toLowerCase().includes(q)).forEach(g => out.push(hubRowHTML('Godown', g.name, '',
+    '<button class="btn sm" data-act="godown-edit" data-id="' + g.id + '">Alter</button><button class="btn sm danger" data-act="godown-delete" data-id="' + g.id + '">Delete</button>')));
+  c.items.filter(i => i.name.toLowerCase().includes(q) || String(i.hsn || '').toLowerCase().includes(q)).forEach(i => out.push(hubRowHTML('Stock Item', i.name, 'HSN ' + (i.hsn || '—') + ' · GST ' + num(i.gstRate) + '%',
+    '<button class="btn sm" data-act="item-edit" data-id="' + i.id + '">Alter</button><button class="btn sm danger" data-act="item-delete" data-id="' + i.id + '">Delete</button>')));
+  c.vouchers.filter(v => (String(v.no).toLowerCase() === q || (v.type + ' ' + v.no).toLowerCase().includes(q) || voucherParticulars(c, v).toLowerCase().includes(q))).slice(0, 40).forEach(v => out.push(hubRowHTML(v.type, 'No. ' + v.no + ' — ' + voucherParticulars(c, v), fmtDate(v.date) + ' · ₹ ' + fmt(v.total),
+    '<button class="btn sm" data-act="voucher-alter" data-id="' + v.id + '">Alter</button><button class="btn sm danger" data-act="voucher-delete" data-id="' + v.id + '">Delete</button>')));
+  if(!out.length) return '<p class="muted">Nothing matched "' + esc(q) + '".</p>';
+  return out.join('');
+}
+
+/* ---------------------------------------------------------------------
+   BACKUP & RESTORE
+   --------------------------------------------------------------------- */
+VIEWS.backup = function(){
+  const companies = DB.companies.length;
+  return '<div class="card"><div class="card-head"><h2>Backup &amp; Restore</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<p class="muted">Backup exports every company (ledgers, items, vouchers) as one <b>.json</b> file. Restore imports that file back — the current data is replaced.</p>' +
+    '<div class="btnrow">' +
+      '<button class="btn primary" data-act="backup-export">Export Backup (.json)</button>' +
+      '<label class="btn" style="cursor:pointer">Import Backup (.json)<input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>' +
+      '<button class="btn danger" data-act="backup-reset">Delete All Data</button>' +
+    '</div>' +
+    '<p class="muted small" style="margin-top:10px">' + companies + ' company(ies) stored in this browser · build ' + esc(BUILD_STAMP) + '</p>' +
+  '</div>';
+};
+ACTIONS['backup-export'] = function(){
+  const data = JSON.stringify(DB, null, 2);
+  const blob = new Blob([data], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'easy-prime-backup-' + todayISO() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('Backup downloaded', 'ok');
+};
+ACTIONS['backup-reset'] = function(){
+  if(!confirm('Delete ALL Easy Prime data from this browser? This cannot be undone.')) return;
+  DB = {v:1, companies:[], activeId:null}; saveDB(); navStack = []; go('gateway', {}, true); toast('All data deleted', 'ok');
+};
+function importBackupFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try {
+      const d = JSON.parse(String(reader.result));
+      if(!d || !Array.isArray(d.companies)) throw new Error('Not an Easy Prime backup file (no "companies" list).');
+      if(!confirm('Import ' + d.companies.length + ' company(ies)? Your current data will be replaced.')) return;
+      DB = d;
+      if(!DB.activeId || !DB.companies.some(c => c.id === DB.activeId)) DB.activeId = DB.companies.length ? DB.companies[0].id : null;
+      saveDB(); navStack = []; go('gateway', {}, true); toast('Backup restored', 'ok');
+    } catch(err){
+      toast('Import failed: ' + err.message, 'bad');
+    }
+  };
+  reader.onerror = function(){ toast('Could not read the file', 'bad'); };
+  reader.readAsText(file);
+}
+
+/* ---------------------------------------------------------------------
+   GO TO, SHORTCUTS, MODAL
+   --------------------------------------------------------------------- */
+let gotoItemsCache = [];
+let gotoIndex = 0;
+function openModal(html){
+  document.getElementById('modalRoot').innerHTML = '<div class="modal-backdrop" data-act="modal-close"><div class="modal" onclick="event.stopPropagation()">' + html + '</div></div>';
+}
+function closeModal(){
+  const root = document.getElementById('modalRoot');
+  if(!root || !root.innerHTML) return false;
+  root.innerHTML = '';
+  return true;
+}
+function gotoEntries(){
+  const c = activeCompany();
+  const items = [];
+  const add = (label, sub, run) => items.push({label: label, sub: sub, run: run});
+  add('Gateway Dashboard', 'Home', () => { navStack = []; go('gateway', {}, true); });
+  add('Companies — Select / Alter', 'Masters', () => go('companies'));
+  add('Create Company', 'Masters', () => go('company-form', {id: null}));
+  VTYPES.forEach(t => add(t + ' Voucher', 'Transactions · ' + VT_META[t].key, () => openVoucher(t)));
+  add('Accounting Groups', 'Masters', () => go('groups'));
+  add('Ledgers', 'Masters', () => go('ledgers'));
+  add('Stock Groups', 'Masters', () => go('stockgroups'));
+  add('Units of Measure', 'Masters', () => go('units'));
+  add('Godowns / Locations', 'Masters', () => go('godowns'));
+  add('Stock Items', 'Masters', () => go('items'));
+  add('Balance Sheet', 'Report', () => go('bs'));
+  add('Profit & Loss A/c', 'Report', () => go('pl'));
+  add('Trial Balance', 'Report', () => go('trial'));
+  add('Day Book', 'Report', () => go('daybook'));
+  add('Cash / Bank Book', 'Report', () => go('cashbank'));
+  add('Ledger Account Statement', 'Report', () => go('ledger-stmt'));
+  add('Sales Register', 'Report', () => go('salesreg', {type: 'Sales'}));
+  add('Purchase Register', 'Report', () => go('salesreg', {type: 'Purchase'}));
+  add('Stock Summary', 'Report', () => go('stock'));
+  add('GST Summary', 'Report', () => go('gst'));
+  add('Alter Hub', 'Utilities', () => go('alterhub'));
+  add('Backup & Restore', 'Utilities', () => go('backup'));
+  if(c){
+    c.ledgers.forEach(l => add(l.name, 'Ledger · ' + groupName(c, l.groupId), () => go('ledger-stmt', {lid: l.id})));
+    c.items.forEach(it => add(it.name, 'Stock Item', () => go('item-form', {id: it.id})));
+    c.vouchers.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(v => add(v.type + ' No. ' + v.no, fmtDate(v.date) + ' · ' + voucherParticulars(c, v), () => go('voucher-view', {id: v.id})));
+  }
+  return items;
+}
+function openGotoModal(){
+  gotoItemsCache = gotoEntries();
+  gotoIndex = 0;
+  openModal('<div class="modal-head"><b>Go To</b><input class="input" id="gotoInput" placeholder="Type a report, voucher, ledger, item…" autocomplete="off" style="flex:1"><button class="btn sm" data-act="modal-close">Esc</button></div>' +
+    '<div class="modal-body" id="gotoList"></div>');
+  renderGotoList('');
+  const inp = document.getElementById('gotoInput');
+  if(inp){ inp.focus(); inp.addEventListener('input', () => { gotoIndex = 0; renderGotoList(inp.value); }); inp.addEventListener('keydown', gotoKeydown); }
+}
+function gotoFilter(q){
+  q = String(q || '').trim().toLowerCase();
+  if(!q) return gotoItemsCache.slice(0, 40);
+  return gotoItemsCache.filter(x => x.label.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)).slice(0, 60);
+}
+function renderGotoList(q){
+  const list = document.getElementById('gotoList');
+  if(!list) return;
+  const items = gotoFilter(q);
+  if(gotoIndex >= items.length) gotoIndex = 0;
+  list.innerHTML = items.length
+    ? items.map((x, i) => '<button type="button" class="goto-item' + (i === gotoIndex ? ' active' : '') + '" data-goto-idx="' + i + '"><span>' + esc(x.label) + '</span><small>' + esc(x.sub) + '</small></button>').join('')
+    : '<p class="muted">No match found.</p>';
+}
+function gotoKeydown(e){
+  const items = gotoFilter(e.target.value);
+  if(e.key === 'ArrowDown'){ e.preventDefault(); gotoIndex = Math.min(gotoIndex + 1, items.length - 1); renderGotoList(e.target.value); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); gotoIndex = Math.max(gotoIndex - 1, 0); renderGotoList(e.target.value); }
+  else if(e.key === 'Enter'){ e.preventDefault(); const it = items[gotoIndex]; if(it){ closeModal(); it.run(); } }
+}
+function openShortcuts(){
+  const rows = VTYPES.map(t => '<tr><td><kbd>' + VT_META[t].key + '</kbd></td><td>' + esc(t) + ' Voucher</td><td class="muted">' + esc(VT_META[t].desc) + '</td></tr>').join('');
+  openModal('<div class="modal-head"><b>Keyboard Shortcuts</b><div class="spacer"></div><button class="btn sm" data-act="modal-close">Esc</button></div>' +
+    '<div class="modal-body"><div class="table-wrap"><table class="table"><thead><tr><th>Key</th><th>Action</th><th>Details</th></tr></thead><tbody>' + rows +
+    '<tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Go To</td><td class="muted">Jump to any report, voucher, ledger or item</td></tr>' +
+    '<tr><td><kbd>Esc</kbd></td><td>Back / Close</td><td class="muted">Close a dialog or go back one screen</td></tr>' +
+    '<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Save voucher</td><td class="muted">Inside the voucher entry form</td></tr>' +
+    '</tbody></table></div></div>');
+}
+ACTIONS['goto'] = function(){ openGotoModal(); };
+ACTIONS['shortcuts'] = function(){ openShortcuts(); };
+ACTIONS['modal-close'] = function(){ closeModal(); };
+ACTIONS['print'] = function(){ window.print(); };
+ACTIONS['back'] = function(){ back(); };
+
+/* ---------------------------------------------------------------------
+   DEMO COMPANY
+   --------------------------------------------------------------------- */
+function demoItemVoucher(c, type, no, date, partyName, items, narration){
+  const party = c.ledgers.find(l => l.name === partyName);
+  if(!party) throw new Error('Demo party not found: ' + partyName);
+  const its = items.map(x => {
+    const it = c.items.find(i => i.name === x[0]);
+    if(!it) throw new Error('Demo item not found: ' + x[0]);
+    return {itemId: it.id, qty: x[1], rate: x[2], gstRate: num(it.gstRate)};
+  });
+  const t = computeItemTotals(c, its, party);
+  const lines = buildItemLines(c, type, party.id, t);
+  c.vouchers.push({id: uid('vch'), type: type, no: no, date: date, partyId: party.id, narration: narration || '', mode: 'item', items: its, lines: lines,
+    gst: {taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total, intra: t.intra}, total: t.total, createdAt: Date.now()});
+}
+function demoSimpleVoucher(c, type, no, date, lines, narration){
+  const ls = lines.map(x => ({ledgerId: c.ledgers.find(l => l.name === x[0]).id, dr: x[1], cr: x[2]}));
+  const total = r2(ls.reduce((s, l) => s + num(l.dr), 0));
+  c.vouchers.push({id: uid('vch'), type: type, no: no, date: date, partyId: '', narration: narration || '', mode: 'accounting', items: [], lines: ls, gst: null, total: total, createdAt: Date.now()});
+}
+function loadDemo(){
+  const c = newCompany({
+    name: 'Sharma Traders', mailingName: 'Sharma Traders', address: '12, MG Road, Fort, Mumbai', state: 'Maharashtra',
+    pin: '400001', mobile: '9876543210', email: 'accounts@sharmatraders.in', fyFrom: '2026-04-01', booksFrom: '2026-04-01',
+    currency: '₹', gst: true, inventory: true
+  });
+  const G = n => (c.groups.find(g => g.name === n) || c.groups[0]).id;
+  const L = n => c.ledgers.find(l => l.name === n);
+  L('Cash').opening = 50000;
+  const bank = L('Bank A/c');
+  bank.name = 'HDFC Bank'; bank.opening = 300000; bank.state = 'Maharashtra';
+  bank.bank = {bankName: 'HDFC Bank', accNo: '50100234567890', ifsc: 'HDFC0000123'};
+  L('Capital A/c').opening = -511500;
+  const addLed = (name, group, opening, extra) => {
+    const l = Object.assign({id: uid('led'), name: name, groupId: G(group), opening: opening || 0, address: '', state: '', gstin: '', bank: null}, extra || {});
+    c.ledgers.push(l); return l;
+  };
+  addLed('Furniture & Fixtures', 'Fixed Assets', 60000);
+  addLed('Gupta Electricals', 'Sundry Debtors', 0, {state: 'Delhi', gstin: '07AABCG1234H1Z5', address: 'Karol Bagh, New Delhi'});
+  addLed('Ravi Enterprises', 'Sundry Debtors', 0, {state: 'Maharashtra', gstin: '27AABCR5678K1Z2', address: 'Andheri East, Mumbai'});
+  addLed('Bharat Electronics Supplies', 'Sundry Creditors', 0, {state: 'Maharashtra', gstin: '27AABCB9012L1Z9'});
+  addLed('Kumar Wholesale', 'Sundry Creditors', 0, {state: 'Gujarat', gstin: '24AABCK3456M1Z1'});
+  addLed('Rent', 'Indirect Expenses', 0);
+  addLed('Salaries', 'Indirect Expenses', 0);
+  addLed('Electricity Charges', 'Indirect Expenses', 0);
+  addLed('Depreciation', 'Indirect Expenses', 0);
+  addLed('Office Supplies', 'Indirect Expenses', 0);
+  addLed('Freight & Cartage', 'Direct Expenses', 0);
+  addLed('Commission Received', 'Indirect Incomes', 0);
+  addLed('SBI Term Loan', 'Loans (Liability)', 0);
+
+  const addSG = n => { const g = {id: uid('sg'), name: n}; c.stockGroups.push(g); return g.id; };
+  const sgElec = addSG('Electrical Goods'), sgLight = addSG('Lighting'), sgWire = addSG('Wiring');
+  const U = n => (c.units.find(u => u.name === n) || c.units[0]).id;
+  const addItem = (name, sg, unit, hsn, gstRate, oq, rate) => c.items.push({id: uid('itm'), name: name, stockGroupId: sg, unitId: U(unit), hsn: hsn, gstRate: gstRate, openingQty: oq, rate: rate});
+  addItem('LED Bulb 9W', sgLight, 'Nos', '8539', 18, 100, 80);
+  addItem('LED Tube Light 20W', sgLight, 'Nos', '8539', 18, 50, 250);
+  addItem('Ceiling Fan 1200mm', sgElec, 'Nos', '8414', 18, 20, 1800);
+  addItem('Copper Wire 1.5 sq mm (90m)', sgWire, 'Box', '8544', 18, 30, 1200);
+  addItem('Switch Board 6A', sgElec, 'Pcs', '8536', 18, 200, 45);
+  syncOpeningStockLedger(c);
+
+  demoItemVoucher(c, 'Purchase', '1', '2026-04-03', 'Bharat Electronics Supplies', [['LED Bulb 9W', 200, 70], ['Ceiling Fan 1200mm', 30, 1500]], 'Opening stock purchase');
+  demoItemVoucher(c, 'Sales', '1', '2026-04-05', 'Gupta Electricals', [['LED Bulb 9W', 50, 90], ['Switch Board 6A', 100, 55]], 'Invoice to Gupta Electricals');
+  demoItemVoucher(c, 'Sales', '2', '2026-04-12', 'Ravi Enterprises', [['LED Tube Light 20W', 20, 320], ['Copper Wire 1.5 sq mm (90m)', 5, 1400]], 'Invoice to Ravi Enterprises');
+  demoSimpleVoucher(c, 'Receipt', '1', '2026-04-20', [['HDFC Bank', 11800, 0], ['Gupta Electricals', 0, 11800]], 'Received against invoice 1');
+  demoSimpleVoucher(c, 'Payment', '1', '2026-04-25', [['Rent', 15000, 0], ['HDFC Bank', 0, 15000]], 'Shop rent for April');
+  demoSimpleVoucher(c, 'Contra', '1', '2026-05-02', [['HDFC Bank', 20000, 0], ['Cash', 0, 20000]], 'Cash deposited into HDFC Bank');
+  demoSimpleVoucher(c, 'Payment', '2', '2026-05-05', [['Salaries', 17000, 0], ['HDFC Bank', 0, 17000]], 'Staff salaries for April');
+  demoItemVoucher(c, 'Sales', '3', '2026-05-10', 'Gupta Electricals', [['Ceiling Fan 1200mm', 5, 2200], ['LED Bulb 9W', 100, 95]], 'Invoice to Gupta Electricals');
+  demoItemVoucher(c, 'Purchase', '2', '2026-05-15', 'Kumar Wholesale', [['LED Tube Light 20W', 100, 230], ['Switch Board 6A', 300, 38]], 'Purchase from Kumar Wholesale');
+  demoItemVoucher(c, 'Credit Note', '1', '2026-05-20', 'Gupta Electricals', [['Ceiling Fan 1200mm', 2, 2200]], 'Sales return — damaged fans');
+  demoItemVoucher(c, 'Debit Note', '1', '2026-05-22', 'Kumar Wholesale', [['Switch Board 6A', 20, 38]], 'Purchase return — defective boards');
+  demoItemVoucher(c, 'Sales', '4', '2026-06-05', 'Gupta Electricals', [['Ceiling Fan 1200mm', 20, 2600], ['LED Bulb 9W', 500, 95]], 'Bulk order — Gupta Electricals');
+  demoSimpleVoucher(c, 'Receipt', '2', '2026-06-10', [['HDFC Bank', 2500, 0], ['Commission Received', 0, 2500]], 'Commission received');
+  demoSimpleVoucher(c, 'Payment', '3', '2026-06-15', [['Electricity Charges', 3200, 0], ['Cash', 0, 3200]], 'Electricity bill');
+  demoSimpleVoucher(c, 'Payment', '4', '2026-06-20', [['Freight & Cartage', 1500, 0], ['Cash', 0, 1500]], 'Freight paid');
+  demoSimpleVoucher(c, 'Payment', '5', '2026-06-25', [['Bharat Electronics Supplies', 30000, 0], ['HDFC Bank', 0, 30000]], 'Part payment to supplier');
+  demoSimpleVoucher(c, 'Journal', '1', '2026-06-30', [['Depreciation', 5000, 0], ['Furniture & Fixtures', 0, 5000]], 'Depreciation on furniture for the year');
+
+  DB.companies.push(c);
+  DB.activeId = c.id;
+  saveDB(); navStack = [];
+  go('gateway', {}, true);
+  toast('Demo company loaded — explore the reports', 'ok');
+}
+ACTIONS['demo'] = function(){
+  if(DB.companies.some(x => x.name === 'Sharma Traders')){
+    if(!confirm('A demo company "Sharma Traders" already exists. Load another copy?')) return;
+  }
+  try { loadDemo(); }
+  catch(err){ console.error(err); toast('Could not load demo: ' + err.message, 'bad'); }
+};
+
+/* ---------------------------------------------------------------------
+   EVENT WIRING
+   --------------------------------------------------------------------- */
+function handleGo(key, ds){
+  switch(key){
+    case 'gateway': navStack = []; go('gateway', {}, true); break;
+    case 'report': go(ds.report, ds.type ? {type: ds.type} : {}); break;
+    case 'voucher': openVoucher(ds.type); break;
+    case 'voucher-view': go('voucher-view', {id: ds.id}); break;
+    case 'ledger-stmt': go('ledger-stmt', {lid: ds.lid}); break;
+    case 'group-drill': go('group-drill', {gid: ds.gid}); break;
+    case 'ledgers': go('ledgers'); break;
+    case 'groups': go('groups'); break;
+    case 'stockgroups': go('stockgroups'); break;
+    case 'units': go('units'); break;
+    case 'godowns': go('godowns'); break;
+    case 'items': go('items'); break;
+    case 'companies': go('companies'); break;
+    case 'alterhub': go('alterhub'); break;
+    case 'backup': go('backup'); break;
+  }
+}
+
+document.addEventListener('click', function(e){
+  const t = e.target.closest('[data-act],[data-go],[data-goto-idx]');
+  if(!t) return;
+  if(t.dataset.gotoIdx !== undefined && t.dataset.gotoIdx !== ''){
+    const it = gotoFilter($('#gotoInput') ? $('#gotoInput').value : '')[Number(t.dataset.gotoIdx)];
+    if(it){ closeModal(); it.run(); }
+    return;
+  }
+  if(t.dataset.go){
+    if(t.tagName === 'TR' && e.target.closest('button')) return;
+    handleGo(t.dataset.go, t.dataset);
+    return;
+  }
+  const act = t.dataset.act;
+  if(act && ACTIONS[act]) ACTIONS[act](t.dataset, t, e);
+});
+
+document.addEventListener('input', function(e){
+  const el = e.target;
+  if(el.id === 'listSearch'){
+    const q = el.value.toLowerCase();
+    $$('#listTable tbody tr').forEach(tr => { tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+    return;
+  }
+  if(el.id === 'hubSearch'){
+    const c = activeCompany();
+    const box = document.getElementById('hubResults');
+    if(c && box) box.innerHTML = hubResultsHTML(c, el.value);
+    return;
+  }
+  if(el.closest('#voucherForm')){
+    syncVoucherFromDOM();
+    updateVoucherTotals();
+    return;
+  }
+  if(el.id === 'itQty' || el.id === 'itRate'){
+    const v = document.getElementById('itValue');
+    if(v) v.value = fmt(r2(num($('#itQty').value) * num($('#itRate').value)));
+  }
+});
+
+document.addEventListener('change', function(e){
+  const el = e.target;
+  if(el.id === 'companySelect'){
+    DB.activeId = el.value || null; saveDB(); navStack = [];
+    go('gateway', {}, true);
+    return;
+  }
+  if(el.id === 'importFile'){ importBackupFile(el.files && el.files[0]); el.value = ''; return; }
+  if(el.id === 'vMode' && vform){
+    syncVoucherFromDOM();
+    vform.mode = el.value;
+    if(vform.mode === 'item'){ vform.items = [{itemId: '', qty: 1, rate: 0, gstRate: 0}]; }
+    else { vform.lines = [{ledgerId: '', dr: 0, cr: 0, side: 'Dr'}, {ledgerId: '', dr: 0, cr: 0, side: 'Cr'}]; }
+    render();
+    return;
+  }
+  if(el.closest('#voucherForm')){
+    const f = el.dataset.f;
+    if(f === 'itemId' && el.value){
+      const c = activeCompany();
+      const item = c ? c.items.find(x => x.id === el.value) : null;
+      const tr = el.closest('tr');
+      if(item && tr){
+        const rateEl = tr.querySelector('[data-f="rate"]');
+        const gstEl = tr.querySelector('[data-f="gstRate"]');
+        const hsnEl = tr.querySelector('.rowHsn');
+        const unitEl = tr.querySelector('.rowUnit');
+        if(rateEl && !num(rateEl.value)) rateEl.value = num(item.rate);
+        if(gstEl) gstEl.value = num(item.gstRate);
+        if(hsnEl) hsnEl.textContent = item.hsn || '';
+        if(unitEl) unitEl.textContent = unitName(c, item.unitId);
+      }
+    }
+    syncVoucherFromDOM();
+    updateVoucherTotals();
+    return;
+  }
+  if(el.closest('.report-filters')){
+    const params = Object.assign({}, route.params);
+    $$('.report-filters [data-param]').forEach(f => { params[f.dataset.param] = f.value; });
+    go(route.name, params, true);
+    return;
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  const k = e.key;
+  if(e.altKey && (k === 'g' || k === 'G')){ e.preventDefault(); openGotoModal(); return; }
+  if(e.altKey && k === 'F6'){ e.preventDefault(); openVoucher('Credit Note'); return; }
+  if(e.altKey && k === 'F5'){ e.preventDefault(); openVoucher('Debit Note'); return; }
+  if(!e.altKey && !e.ctrlKey && !e.metaKey){
+    const map = {F4: 'Contra', F5: 'Payment', F6: 'Receipt', F7: 'Journal', F8: 'Sales', F9: 'Purchase'};
+    if(map[k]){
+      e.preventDefault();
+      if(route.name === 'voucher-form' && vform && vform.id){ if(!confirm('Discard the current voucher and open a new ' + map[k] + ' voucher?')) return; }
+      openVoucher(map[k]);
+      return;
+    }
+  }
+  if(k === 'Escape'){
+    if(closeModal()) return;
+    if(route.name !== 'gateway') back();
+    return;
+  }
+  if(k === 'Enter' && (e.ctrlKey || e.metaKey)){
+    if(route.name === 'voucher-form'){ e.preventDefault(); saveVoucher(); }
+  }
+});
+
+/* ---------------------------------------------------------------------
+   BOOT
+   --------------------------------------------------------------------- */
+if(!DB.activeId && DB.companies.length) DB.activeId = DB.companies[0].id;
+render();
+</script>
+</body>
+</html>
