@@ -8,10 +8,11 @@ All data stays in your browser (localStorage). No server, no sign-up, no trackin
 ## What it does
 
 - **Masters** — accounting groups, ledgers, stock groups, units of measure, godowns and stock items
-- **Vouchers** — Contra, Payment, Receipt, Journal, Sales, Purchase, Credit Note and Debit Note (accounting or item invoices)
+- **Vouchers** — Contra, Payment, Receipt, Journal, Sales, Purchase, Credit Note, Debit Note (accounting or item invoices), plus Sales Order and Purchase Order
+- **Create on the fly** — from an item invoice or a ledger line pick **＋ Create new item…** / **＋ Create new ledger…** to add the master without leaving the voucher
 - **GST** — CGST/SGST for intra-state and IGST for inter-state parties, per-item tax rates, HSN/SAC, GSTIN
 - **Inventory** — stock summary at weighted average cost, closing stock value feeding the P&L and Balance Sheet
-- **Reports** — Balance Sheet, Profit & Loss A/c, Trial Balance, Day Book, Cash / Bank Book, Ledger Account Statement, Sales & Purchase Registers, Stock Summary, GST Summary
+- **Reports** — Balance Sheet, Profit & Loss A/c, Trial Balance, Day Book, Cash / Bank Book, Ledger Account Statement, Sales & Purchase Registers, Stock Summary, GST Summary (with tax-rate wise split), Outstanding Receivables & Payables with ageing, Cash Flow, Ratio Analysis, Order Books
 - **Print** — clean tax invoice with amount in words and a printable layout for every report
 - **Utilities** — Alter Hub (search and alter anything), Go To (Alt+G), Backup & Restore (.json), demo company with ready-made data
 - **Multiple companies** — each keeps its own ledgers, items and vouchers
