@@ -292,8 +292,8 @@ table.table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
    Single file. All data is stored in this browser via localStorage.
    ===================================================================== */
 
-const APP_VERSION = '1.2.0';
-const BUILD_STAMP = '31 Dec 2026, 12:00';
+const APP_VERSION = '1.3.0';
+const BUILD_STAMP = '31 Dec 2026, 14:00';
 const STORE_KEY = 'easyprime.v1';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -401,7 +401,7 @@ let vform = null;
 
 function normalizeCompany(c){
   c = c || {};
-  ['groups','ledgers','units','stockGroups','godowns','items','vouchers'].forEach(k => { if(!Array.isArray(c[k])) c[k] = []; });
+  ['groups','ledgers','units','stockGroups','godowns','items','vouchers','voucherTypes'].forEach(k => { if(!Array.isArray(c[k])) c[k] = []; });
   if(!c.id) c.id = uid('co');
   if(c.gst == null) c.gst = true;
   if(c.inventory == null) c.inventory = true;
@@ -528,7 +528,8 @@ function stockSummary(c){
   }
   for(const v of c.vouchers){
     if(!v.items || !v.items.length) continue;
-    const sign = (v.type === 'Purchase' || v.type === 'Credit Note') ? 1 : ((v.type === 'Sales' || v.type === 'Debit Note') ? -1 : 0);
+    const bt = baseOfType(c, v.type);
+    const sign = (bt === 'Purchase' || bt === 'Credit Note') ? 1 : ((bt === 'Sales' || bt === 'Debit Note') ? -1 : 0);
     if(!sign) continue;
     for(const li of v.items){
       const r = rows.get(li.itemId);
@@ -776,6 +777,7 @@ VIEWS.gateway = function(c){
           '<button type="button" class="btn" data-go="voucher" data-type="Purchase">New Purchase <kbd>F9</kbd></button>' +
           '<button type="button" class="btn" data-go="voucher" data-type="Receipt">Receipt <kbd>F6</kbd></button>' +
           '<button type="button" class="btn" data-go="voucher" data-type="Payment">Payment <kbd>F5</kbd></button>' +
+          '<button type="button" class="btn" data-go="company-new">+ New Company</button>' +
         '</div>' +
       '</div>' +
       '<div class="tiles kpi-row">' +
@@ -788,9 +790,11 @@ VIEWS.gateway = function(c){
       {label:'Accounting Groups', go:'groups'}, {label:'Ledgers', go:'ledgers'},
       {label:'Stock Groups', go:'stockgroups'}, {label:'Units of Measure', go:'units'},
       {label:'Godowns / Locations', go:'godowns'}, {label:'Stock Items', go:'items'},
-      {label:'Companies — Select / Alter', go:'companies'}
+      {label:'Voucher Types', go:'vouchertypes'},
+      {label:'Companies — Select / Alter', go:'companies'},
+      {label:'Create Company', go:'company-new'}
     ]) +
-    menuCard('Transactions', VTYPES.map(t => ({label: t + ' Voucher', go:'voucher', type: t, key: VT_META[t].key}))) +
+    menuCard('Transactions', allVoucherTypeNames(c).map(t => ({label: t + ' Voucher', go:'voucher', type: t, key: vtMeta(c, t).key}))) +
     menuCard('Utilities', [
       {label:'Alter Hub (search & alter anything)', go:'alterhub'},
       {label:'Backup & Restore', go:'backup'},
@@ -897,9 +901,11 @@ ACTIONS['company-save'] = function(){
     const c = DB.companies.find(x => x.id === id); if(!c) return toast('Company not found', 'bad');
     Object.assign(c, fields); saveDB(); go('gateway', {}, true); toast('Company altered', 'ok');
   } else {
+    const dup = DB.companies.find(x => x.name.trim().toLowerCase() === name.toLowerCase());
+    if(dup && !confirm('A company named "' + name + '" already exists. Create another one with the same name?')) return;
     const c = newCompany(fields);
     DB.companies.push(c); DB.activeId = c.id; saveDB(); navStack = [];
-    go('gateway', {}, true); toast('Company created', 'ok');
+    go('gateway', {}, true); toast('Company created — ' + DB.companies.length + ' companies now', 'ok');
   }
 };
 
@@ -1225,7 +1231,11 @@ ACTIONS['item-delete'] = function(ds){
    --------------------------------------------------------------------- */
 function isItemType(t){ return ITEM_TYPES.indexOf(t) !== -1; }
 function isOrderType(t){ return ORDER_TYPES.indexOf(t) !== -1; }
-function isItemVoucher(v){ return !!v && (isItemType(v.type) || isOrderType(v.type)) && v.mode === 'item'; }
+function isItemVoucher(v){ const b = (v && (v.base || v.type)) || ''; return !!v && (isItemType(b) || isOrderType(b)) && v.mode === 'item'; }
+function customTypes(c){ return (c && Array.isArray(c.voucherTypes)) ? c.voucherTypes : []; }
+function allVoucherTypeNames(c){ return VTYPES.concat(customTypes(c).map(t => t.name)); }
+function baseOfType(c, name){ const t = customTypes(c).find(x => x.name === name); return t ? t.base : name; }
+function vtMeta(c, name){ if(VT_META[name]) return VT_META[name]; return {key: '', desc: 'Custom type based on ' + baseOfType(c, name)}; }
 
 function openVoucher(type, id){
   const c = activeCompany();
@@ -1234,12 +1244,15 @@ function openVoucher(type, id){
     const v = c.vouchers.find(x => x.id === id);
     if(!v){ toast('Voucher not found', 'bad'); return; }
     vform = JSON.parse(JSON.stringify(v));
+    if(!vform.base) vform.base = baseOfType(c, vform.type);
   } else {
+    const bt = baseOfType(c, type);
+    const ct = customTypes(c).find(x => x.name === type);
     vform = {
-      type: type, id: null, no: nextVoucherNo(c, type), date: todayISO(), partyId: '', narration: '',
-      mode: (isItemType(type) || isOrderType(type)) ? 'item' : 'accounting', items: [], lines: []
+      type: type, base: bt, id: null, no: (ct && ct.prefix ? ct.prefix : '') + nextVoucherNo(c, type), date: todayISO(), partyId: '', narration: '',
+      mode: (isItemType(bt) || isOrderType(bt)) ? 'item' : 'accounting', items: [], lines: []
     };
-    if(isItemType(type) || isOrderType(type)) vform.items = [{itemId:'', qty:1, rate:0, gstRate:0}];
+    if(isItemType(bt) || isOrderType(bt)) vform.items = [{itemId:'', qty:1, rate:0, gstRate:0}];
     else vform.lines = [{ledgerId:'', dr:0, cr:0, side:'Dr'}, {ledgerId:'', dr:0, cr:0, side:'Cr'}];
   }
   go('voucher-form', {});
@@ -1255,12 +1268,12 @@ function ledgerOptions(c, list, selected, allowNew){
   }
   return '<option value="">— Select ledger —</option>' + groups.map(g =>
     '<optgroup label="' + esc(g) + '">' + byG.get(g).map(l => '<option value="' + l.id + '"' + (l.id === selected ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</optgroup>').join('') +
-    (allowNew ? '<option value="__new__">＋ Create new ledger…</option>' : '');
+    (allowNew ? '<option value="__new__">+ Create new ledger…</option>' : '');
 }
 function itemRowHTML(c, it, i){
   const item = c.items.find(x => x.id === it.itemId);
   const opts = '<option value="">— Select item —</option>' + c.items.map(x => '<option value="' + x.id + '"' + (x.id === it.itemId ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') +
-    '<option value="__new__">＋ Create new item…</option>';
+    '<option value="__new__">+ Create new item…</option>';
   return '<tr>' +
     '<td>' + (i + 1) + '</td>' +
     '<td style="min-width:180px"><select data-f="itemId" data-idx="' + i + '">' + opts + '</select>' +
@@ -1317,6 +1330,20 @@ function quickItemModal(rowIdx){
 ACTIONS['quick-item-new'] = function(ds){
   syncVoucherFromDOM();
   quickItemModal(Number(ds.idx || 0));
+};
+ACTIONS['quick-ledger-new'] = function(ds){
+  syncVoucherFromDOM();
+  quickLedgerModal(ds.kind || 'party', Number(ds.idx || 0));
+};
+ACTIONS['vrow-add-new-item'] = function(){
+  syncVoucherFromDOM();
+  vform.items.push({itemId:'', qty:1, rate:0, gstRate:0});
+  quickItemModal(vform.items.length - 1);
+};
+ACTIONS['vrow-add-ledger'] = function(){
+  syncVoucherFromDOM();
+  vform.lines.push({ledgerId:'', dr:0, cr:0, side: vform.lines.length % 2 === 0 ? 'Dr' : 'Cr'});
+  quickLedgerModal('line', vform.lines.length - 1);
 };
 ACTIONS['quick-item-save'] = function(ds){
   const c = activeCompany(); if(!c) return;
@@ -1392,28 +1419,32 @@ VIEWS['voucher-form'] = function(c){
   const v = vform;
   if(!v) return noCompany();
   const itemMode = isItemVoucher(v);
-  const meta = VT_META[v.type] || {};
-  const isCustomer = (v.type === 'Sales' || v.type === 'Credit Note' || v.type === 'Sales Order');
+  const bt = v.base || v.type;
+  const meta = vtMeta(c, v.type);
+  const isCustomer = (bt === 'Sales' || bt === 'Credit Note' || bt === 'Sales Order');
   let partyList = c.ledgers;
   if(isCustomer){
     const d = c.ledgers.filter(l => groupName(c, l.groupId) === 'Sundry Debtors');
     if(d.length) partyList = d;
-  } else if(v.type === 'Purchase' || v.type === 'Debit Note' || v.type === 'Purchase Order'){
+  } else if(bt === 'Purchase' || bt === 'Debit Note' || bt === 'Purchase Order'){
     const d = c.ledgers.filter(l => groupName(c, l.groupId) === 'Sundry Creditors');
     if(d.length) partyList = d;
   }
-  const partySelect = '<label class="field">Party (' + (isCustomer ? 'Customer' : 'Supplier') + ')<select id="vParty">' + ledgerOptions(c, partyList, v.partyId, true) + '</select></label>';
+  const partySelect = '<label class="field">Party (' + (isCustomer ? 'Customer' : 'Supplier') + ')<select id="vParty">' + ledgerOptions(c, partyList, v.partyId, true) + '</select></label>' +
+    '<div class="field"><span class="small muted">Ledger missing?</span> <button type="button" class="btn sm" data-act="quick-ledger-new" data-kind="party" data-idx="0">+ New Ledger</button></div>';
 
   const itemTable = '<h3 class="sec-title">Stock Items</h3>' +
     (c.items.length ? '<div class="table-wrap"><table class="table" id="itemsTable"><thead><tr><th>#</th><th>Item</th><th>HSN/SAC</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">GST %</th><th class="num">Amount</th><th></th></tr></thead>' +
       '<tbody id="itemsBody">' + v.items.map((it, i) => itemRowHTML(c, it, i)).join('') + '</tbody></table></div>' +
-      '<button type="button" class="btn sm" data-act="vrow-add" data-kind="item">+ Add Item</button>'
+      '<button type="button" class="btn sm" data-act="vrow-add" data-kind="item">+ Add Item</button> ' +
+      '<button type="button" class="btn sm" data-act="vrow-add-new-item">+ New Item</button>'
       : '<p class="muted">No stock items yet. <button type="button" class="btn sm" data-act="quick-item-new" data-idx="0">Create a stock item</button> to use item invoices.</p>');
 
   const linesTable = '<h3 class="sec-title">Ledger Entries</h3>' +
     '<div class="table-wrap"><table class="table"><thead><tr><th>Ledger</th><th>Type</th><th class="num">Amount (₹)</th><th></th></tr></thead>' +
     '<tbody id="linesBody">' + v.lines.map((ln, i) => lineRowHTML(c, ln, i)).join('') + '</tbody></table></div>' +
-    '<button type="button" class="btn sm" data-act="vrow-add" data-kind="line">+ Add Line</button>';
+    '<button type="button" class="btn sm" data-act="vrow-add" data-kind="line">+ Add Line</button> ' +
+    '<button type="button" class="btn sm" data-act="vrow-add-ledger">+ New Ledger</button>';
 
   return '<div class="card">' +
     '<div class="card-head"><h2>' + esc(v.type) + ' Voucher ' + (v.id ? '— Alter' : '— New') + '</h2>' +
@@ -1424,7 +1455,7 @@ VIEWS['voucher-form'] = function(c){
       '<div class="form-grid">' +
         '<label class="field">Voucher No.<input id="vNo" value="' + esc(v.no) + '"></label>' +
         '<label class="field">Date<input id="vDate" type="date" value="' + esc(v.date) + '"></label>' +
-        (isItemType(v.type) ? '<label class="field">Invoice Mode<select id="vMode"><option value="item"' + (v.mode === 'item' ? ' selected' : '') + '>Item Invoice</option><option value="accounting"' + (v.mode === 'accounting' ? ' selected' : '') + '>Accounting Invoice</option></select></label>' : '') +
+        (isItemType(bt) ? '<label class="field">Invoice Mode<select id="vMode"><option value="item"' + (v.mode === 'item' ? ' selected' : '') + '>Item Invoice</option><option value="accounting"' + (v.mode === 'accounting' ? ' selected' : '') + '>Accounting Invoice</option></select></label>' : '') +
         (itemMode ? partySelect : '') +
       '</div>' +
       (itemMode ? itemTable : linesTable) +
@@ -1500,7 +1531,7 @@ function updateVoucherTotals(){
     set('totTaxable', fmt(t.taxable)); set('totCGST', fmt(t.cgst)); set('totSGST', fmt(t.sgst));
     set('totIGST', fmt(t.igst)); set('totGrand', fmt(t.total));
     const prev = document.getElementById('derivedLines');
-    if(prev) prev.innerHTML = isOrderType(v.type)
+    if(prev) prev.innerHTML = isOrderType(v.base || v.type)
       ? '<p class="muted small">Order vouchers are not posted to ledgers or stock — raise an invoice when the goods move.</p>'
       : (v.partyId ? derivedLinesHTML(c, v.type, v.partyId, t) : '<p class="muted small">Select a party ledger to see the ledger effect.</p>');
   } else {
@@ -1544,6 +1575,7 @@ function saveVoucher(){
   const c = activeCompany(); const v = vform;
   if(!c || !v) return;
   syncVoucherFromDOM();
+  if(!v.base) v.base = baseOfType(c, v.type);
   if(!v.date) return toast('Enter a voucher date', 'bad');
   if(isItemVoucher(v)){
     v.items = v.items.filter(it => it.itemId && num(it.qty) !== 0);
@@ -1552,7 +1584,7 @@ function saveVoucher(){
     const party = ledgerById(c, v.partyId);
     if(!party) return toast('Party ledger not found', 'bad');
     const t = computeItemTotals(c, v.items, party);
-    v.lines = isOrderType(v.type) ? [] : buildItemLines(c, v.type, v.partyId, t);
+    v.lines = isOrderType(v.base || v.type) ? [] : buildItemLines(c, v.base || v.type, v.partyId, t);
     v.gst = {taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total, intra: t.intra};
     v.total = t.total;
     v.mode = 'item';
@@ -1608,7 +1640,8 @@ VIEWS['voucher-view'] = function(c, p){
 function invoiceHTML(c, v){
   const party = ledgerById(c, v.partyId) || {};
   const g = v.gst || {taxable: v.total, cgst: 0, sgst: 0, igst: 0, total: v.total};
-  const title = v.type === 'Sales' ? 'Tax Invoice' : (v.type === 'Purchase' ? 'Purchase Invoice' : v.type);
+  const bt = baseOfType(c, v.type);
+  const title = bt === 'Sales' ? 'Tax Invoice' : (bt === 'Purchase' ? 'Purchase Invoice' : v.type);
   const rows = (v.items || []).map((it, i) => {
     const item = c.items.find(x => x.id === it.itemId) || {};
     const amt = r2(num(it.qty) * num(it.rate));
@@ -1677,7 +1710,7 @@ VIEWS.daybook = function(c, p){
   const vs = c.vouchers.filter(v => v.date >= from && v.date <= to && (!type || v.type === type))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
   const total = r2(vs.reduce((s, v) => s + num(v.total), 0));
-  const typeOpts = '<option value="">All Vouchers</option>' + VTYPES.map(t => '<option' + (t === type ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const typeOpts = '<option value="">All Vouchers</option>' + allVoucherTypeNames(c).map(t => '<option' + (t === type ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
   const rows = vs.map(v => '<tr>' +
     '<td>' + fmtDate(v.date) + '</td><td>' + esc(v.type) + '</td><td>' + esc(v.no) + '</td>' +
     '<td>' + esc(voucherParticulars(c, v)) + '</td>' +
@@ -1859,7 +1892,8 @@ VIEWS.salesreg = function(c, p){
       '<td class="num">' + fmt(g.taxable) + '</td><td class="num">' + fmt(g.cgst) + '</td><td class="num">' + fmt(g.sgst) + '</td>' +
       '<td class="num">' + fmt(g.igst) + '</td><td class="num">' + fmt(v.total) + '</td></tr>';
   }).join('');
-  const sel = '<label>Register<select data-param="type">' + ['Sales','Purchase','Credit Note','Debit Note','Sales Order','Purchase Order'].map(t => '<option' + (t === type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>';
+  const regTypes = ['Sales','Purchase','Credit Note','Debit Note','Sales Order','Purchase Order'].concat(customTypes(c).map(t => t.name));
+  const sel = '<label>Register<select data-param="type">' + regTypes.map(t => '<option' + (t === type ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>';
   return '<div class="card"><div class="card-head"><h2>' + esc(type) + ' Register</h2><span class="badge">' + vs.length + ' vouchers</span></div>' +
     reportFilters(c, p, sel) +
     '<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>No.</th><th>Party</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total</th></tr></thead>' +
@@ -1890,9 +1924,10 @@ VIEWS.gst = function(c, p){
   for(const t of types) sums[t] = {taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0, n: 0};
   for(const v of c.vouchers){
     if(v.date < from || v.date > to) continue;
-    if(types.indexOf(v.type) === -1) continue;
+    const bt = baseOfType(c, v.type);
+    if(types.indexOf(bt) === -1) continue;
     const g = v.gst || {taxable: v.total, cgst: 0, sgst: 0, igst: 0};
-    const s = sums[v.type];
+    const s = sums[bt];
     s.taxable += num(g.taxable); s.cgst += num(g.cgst); s.sgst += num(g.sgst); s.igst += num(g.igst); s.total += num(v.total); s.n++;
   }
   const output = {cgst: sums['Sales'].cgst - sums['Credit Note'].cgst, sgst: sums['Sales'].sgst - sums['Credit Note'].sgst, igst: sums['Sales'].igst - sums['Credit Note'].igst};
@@ -1903,7 +1938,7 @@ VIEWS.gst = function(c, p){
   const rateMap = new Map();
   for(const v of c.vouchers){
     if(v.date < from || v.date > to) continue;
-    if(types.indexOf(v.type) === -1) continue;
+    if(types.indexOf(baseOfType(c, v.type)) === -1) continue;
     for(const it of (v.items || [])){
       const amt = r2(num(it.qty) * num(it.rate));
       const rate = num(it.gstRate);
@@ -2005,7 +2040,7 @@ VIEWS.cashflow = function(c, p){
     inflow += dr; outflow += cr;
   }
   const closing = r2(opening + inflow - outflow);
-  const rows = VTYPES.filter(t => byType.has(t)).map(t => {
+  const rows = allVoucherTypeNames(c).filter(t => byType.has(t)).map(t => {
     const x = byType.get(t);
     return '<tr><td>' + esc(t) + '</td><td class="num">' + x.n + '</td><td class="num">' + fmt(x.dr) + '</td><td class="num">' + fmt(x.cr) + '</td></tr>';
   }).join('');
@@ -2055,6 +2090,65 @@ VIEWS.ratios = function(c){
     '<div class="verify"><span class="badge">Current assets ₹ ' + fmt(ca) + '</span><span class="badge">Current liabilities ₹ ' + fmt(cl) + '</span>' +
     '<span class="badge">Closing stock ₹ ' + fmt(pl.closingStock) + '</span></div>' +
     '<p class="muted small" style="margin-top:8px">Indicative figures from your books — check with your accountant before using them for filing.</p></div>';
+};
+
+/* ---------------------------------------------------------------------
+   VOUCHER TYPES — create your own on top of a standard type
+   --------------------------------------------------------------------- */
+VIEWS.vouchertypes = function(c){
+  if(!c) return noCompany();
+  const cust = customTypes(c).map(t => '<tr><td><b>' + esc(t.name) + '</b></td>' +
+      '<td>Works like ' + esc(t.base) + (t.prefix ? ' · numbering prefix ' + esc(t.prefix) : '') + '</td>' +
+      '<td><span class="badge teal">Custom</span></td>' +
+      '<td class="actions"><button class="btn sm" data-act="vouchertype-edit" data-id="' + t.id + '">Alter</button>' +
+      '<button class="btn sm danger" data-act="vouchertype-delete" data-id="' + t.id + '">Delete</button></td></tr>').join('');
+  const std = VTYPES.map(t => '<tr><td><b>' + esc(t) + '</b></td><td>' + esc(VT_META[t].desc) + '</td>' +
+      '<td><span class="badge">Standard</span></td><td class="actions muted small">' + (VT_META[t].key ? '<kbd>' + esc(VT_META[t].key) + '</kbd>' : '') + '</td></tr>').join('');
+  return '<div class="card">' + listHead('Voucher Types', '<button class="btn primary" data-act="vouchertype-new">Create Voucher Type</button>') +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>Voucher Type</th><th>Behaviour</th><th>Kind</th><th>Actions</th></tr></thead><tbody>' + cust + std + '</tbody></table></div>' +
+    '<p class="muted small" style="margin-top:8px">Create your own voucher type (for example "Sales Return" or "Advance Receipt") on top of a standard type. It appears in Transactions, the Day Book and Go To, and posts the same ledgers, GST and stock as its base type.</p></div>';
+};
+VIEWS['vouchertype-form'] = function(c, p){
+  if(!c) return noCompany();
+  const t = p.id ? customTypes(c).find(x => x.id === p.id) : null;
+  const bases = ['Sales','Purchase','Credit Note','Debit Note','Payment','Receipt','Contra','Journal'];
+  const opts = bases.map(b => '<option' + (t && t.base === b ? ' selected' : '') + '>' + b + '</option>').join('');
+  return '<div class="card"><div class="card-head"><h2>' + (t ? 'Alter Voucher Type' : 'Create Voucher Type') + '</h2><div class="spacer"></div><button class="btn ghost" data-act="back">Back</button></div>' +
+    '<div class="form-grid">' +
+      '<label class="field">Voucher Type Name *<input id="vtName" value="' + esc(t ? t.name : '') + '" placeholder="e.g. Sales Return"></label>' +
+      '<label class="field">Works like<select id="vtBase">' + opts + '</select></label>' +
+      '<label class="field">Number Prefix (optional)<input id="vtPrefix" value="' + esc(t && t.prefix ? t.prefix : '') + '" placeholder="e.g. SR/"></label>' +
+    '</div>' +
+    '<p class="muted small" style="margin-top:8px">Pick the standard type it should behave like — the voucher posts the same ledgers, GST and stock as that type, but keeps its own name and numbering.</p>' +
+    '<div class="btnrow"><button class="btn primary" data-act="vouchertype-save">Save Voucher Type</button><button class="btn ghost" data-act="back">Cancel</button></div></div>';
+};
+ACTIONS['vouchertype-new'] = function(){ go('vouchertype-form', {id: null}); };
+ACTIONS['vouchertype-edit'] = function(ds){ go('vouchertype-form', {id: ds.id}); };
+ACTIONS['vouchertype-save'] = function(){
+  const c = activeCompany(); if(!c) return;
+  const name = $('#vtName').value.trim();
+  if(!name) return toast('Voucher type name is required', 'bad');
+  if(VTYPES.indexOf(name) !== -1) return toast('"' + name + '" is a standard voucher type', 'bad');
+  const id = route.params.id;
+  const self = id ? (customTypes(c).find(x => x.id === id) || {}).name : null;
+  if(allVoucherTypeNames(c).some(n => n.toLowerCase() === name.toLowerCase() && n !== self)) return toast('A voucher type with this name already exists', 'bad');
+  const fields = {name: name, base: $('#vtBase').value, prefix: $('#vtPrefix').value.trim()};
+  if(id){
+    const t = customTypes(c).find(x => x.id === id); if(!t) return toast('Voucher type not found', 'bad');
+    Object.assign(t, fields);
+  } else {
+    if(!Array.isArray(c.voucherTypes)) c.voucherTypes = [];
+    c.voucherTypes.push(Object.assign({id: uid('vt')}, fields));
+  }
+  saveDB(); go('vouchertypes', {}, true); toast('Voucher type saved', 'ok');
+};
+ACTIONS['vouchertype-delete'] = function(ds){
+  const c = activeCompany(); if(!c) return;
+  const t = customTypes(c).find(x => x.id === ds.id); if(!t) return;
+  if(c.vouchers.some(v => v.type === t.name)) return toast('Vouchers exist for this type — delete them first', 'bad');
+  if(!confirm('Delete voucher type "' + t.name + '"?')) return;
+  c.voucherTypes = customTypes(c).filter(x => x.id !== t.id);
+  saveDB(); render(); toast('Voucher type deleted', 'ok');
 };
 
 /* ---------------------------------------------------------------------
@@ -2161,7 +2255,9 @@ function gotoEntries(){
   add('Gateway Dashboard', 'Home', () => { navStack = []; go('gateway', {}, true); });
   add('Companies — Select / Alter', 'Masters', () => go('companies'));
   add('Create Company', 'Masters', () => go('company-form', {id: null}));
-  VTYPES.forEach(t => add(t + ' Voucher', 'Transactions · ' + VT_META[t].key, () => openVoucher(t)));
+  allVoucherTypeNames(c).forEach(t => add(t + ' Voucher', 'Transactions · ' + vtMeta(c, t).key, () => openVoucher(t)));
+  add('Voucher Types', 'Masters', () => go('vouchertypes'));
+  add('Create Company', 'Masters', () => go('company-form', {id: null}));
   add('Accounting Groups', 'Masters', () => go('groups'));
   add('Ledgers', 'Masters', () => go('ledgers'));
   add('Stock Groups', 'Masters', () => go('stockgroups'));
@@ -2340,6 +2436,8 @@ function handleGo(key, ds){
     case 'gateway': navStack = []; go('gateway', {}, true); break;
     case 'report': go(ds.report, ds.type ? {type: ds.type} : {}); break;
     case 'receivables': go('outstanding', {kind: 'debtor'}); break;
+    case 'vouchertypes': go('vouchertypes'); break;
+    case 'company-new': go('company-form', {id: null}); break;
     case 'payables': go('outstanding', {kind: 'creditor'}); break;
     case 'voucher': openVoucher(ds.type); break;
     case 'voucher-view': go('voucher-view', {id: ds.id}); break;

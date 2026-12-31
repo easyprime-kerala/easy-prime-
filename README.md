@@ -15,7 +15,8 @@ All data stays in your browser (localStorage). No server, no sign-up, no trackin
 - **Reports** — Balance Sheet, Profit & Loss A/c, Trial Balance, Day Book, Cash / Bank Book, Ledger Account Statement, Sales & Purchase Registers, Stock Summary, GST Summary (with tax-rate wise split), Outstanding Receivables & Payables with ageing, Cash Flow, Ratio Analysis, Order Books
 - **Print** — clean tax invoice with amount in words and a printable layout for every report
 - **Utilities** — Alter Hub (search and alter anything), Go To (Alt+G), Backup & Restore (.json), demo company with ready-made data
-- **Multiple companies** — each keeps its own ledgers, items and vouchers
+- **Multiple companies** — create as many as you like (Gateway → "+ New Company" or Masters → Companies); each keeps its own ledgers, items and vouchers
+- **Custom voucher types** — create your own type (e.g. "Sales Return") on top of a standard type, with its own numbering prefix
 
 ## Keyboard shortcuts
 
