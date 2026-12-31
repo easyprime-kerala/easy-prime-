@@ -1,0 +1,13 @@
+{
+  "name": "Easy Prime — Accounting, Inventory & GST Billing",
+  "short_name": "Easy Prime",
+  "description": "Independent accounting, inventory and GST billing web app. All data stays in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef3f4",
+  "theme_color": "#005F6B",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
